@@ -1,0 +1,53 @@
+Aflai — visite immersive 3D du patrimoine malien
+Copyright (C) 2026 The Aflai Authors
+
+Ce fichier résume les licences du projet. Les textes complets font foi.
+
+1. CODE
+
+   Le code source de ce dépôt (dossier src/, dossier tools/, fichiers de
+   configuration) est un logiciel libre : vous pouvez le redistribuer et/ou
+   le modifier selon les termes de la GNU Affero General Public License,
+   version 3 uniquement, telle que publiée par la Free Software Foundation.
+
+   Ce programme est distribué dans l'espoir qu'il sera utile, mais SANS
+   AUCUNE GARANTIE, sans même la garantie implicite de COMMERCIALISATION ou
+   D'ADÉQUATION À UN USAGE PARTICULIER. Voir la GNU Affero General Public
+   License pour plus de détails.
+
+   Vous devez avoir reçu une copie de la GNU Affero General Public License
+   avec ce programme. Si ce n'est pas le cas, voir
+   <https://www.gnu.org/licenses/>.
+
+   Le texte intégral se trouve dans le fichier LICENSE.
+
+   Rappel de la section 13 : si vous faites tourner une version modifiée de
+   ce programme sur un serveur accessible par réseau, vous devez offrir aux
+   utilisateurs de ce serveur l'accès au code source correspondant.
+
+2. CONTENUS ÉDITORIAUX
+
+   Les textes (fiches de points d'intérêt, scripts de visite, documentation)
+   sont distribués sous licence Creative Commons Attribution - Partage dans
+   les mêmes conditions 4.0 International (CC BY-SA 4.0).
+   <https://creativecommons.org/licenses/by-sa/4.0/deed.fr>
+
+3. PHOTOGRAPHIES, PLANS ET RELEVÉS
+
+   Les photographies, plans et relevés versés au projet sont distribués sous
+   licence Creative Commons Attribution 4.0 International (CC BY 4.0).
+   <https://creativecommons.org/licenses/by/4.0/deed.fr>
+
+   Les crédits individuels (auteur, date, source) figurent dans
+   public/assets/CREDITS.md.
+
+4. MARQUE
+
+   Le nom « Aflai », le logotype et l'identité visuelle ne sont pas couverts
+   par les licences ci-dessus. Voir GOVERNANCE.md, section « Marque ».
+
+5. ASSETS DE TIERS
+
+   Certains fichiers peuvent provenir de tiers et rester sous leur propre
+   licence ; dans ce cas, la ligne correspondante de public/assets/CREDITS.md
+   fait foi.

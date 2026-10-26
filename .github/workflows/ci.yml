@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    name: Typecheck, build, budget, DCO
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Budget JavaScript (< 200 Ko gzip)
+        run: |
+          total=0
+          for f in dist/assets/*.js; do
+            size=$(gzip -c "$f" | wc -c)
+            echo "$f : $size octets gzip"
+            total=$((total + size))
+          done
+          echo "Total : $total octets gzip"
+          if [ "$total" -ge 204800 ]; then
+            echo "::error::Budget dépassé (200 Ko gzip). Voir CONTRIBUTING.md §1.2."
+            exit 1
+          fi
+
+      - name: Pas de hook de développement dans le build
+        run: |
+          if grep -rq "__aflai" dist; then
+            echo "::error::Le hook de développement est présent dans dist/."
+            exit 1
+          fi
+
+      - name: Signed-off-by (DCO)
+        if: github.event_name == 'pull_request'
+        run: |
+          base="${{ github.event.pull_request.base.sha }}"
+          manquant=0
+          for c in $(git rev-list "$base"..HEAD); do
+            if ! git log -1 --format=%B "$c" | grep -qi '^Signed-off-by: '; then
+              echo "::error::Le commit $c n'a pas de ligne Signed-off-by (git commit -s)."
+              manquant=1
+            fi
+          done
+          exit $manquant

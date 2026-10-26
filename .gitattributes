@@ -1,0 +1,20 @@
+# Normalise les fins de ligne, marque les binaires.
+* text=auto eol=lf
+
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.avif binary
+*.gif binary
+*.ico binary
+*.mp3 binary
+*.m4a binary
+*.opus binary
+*.ogg binary
+*.woff binary
+*.woff2 binary
+
+*.vtt text eol=lf
+*.yml text eol=lf
+*.md text eol=lf

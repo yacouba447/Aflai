@@ -1,0 +1,452 @@
+/* ─── Aflai · identité (§8.2) : terre, lumière, motifs maliens ─── */
+:root {
+  --night-banco: #14100d; /* fond profond */
+  --clay: #2a1f18;        /* surfaces */
+  --clay-soft: #3a2c21;
+  --ochre: #c8935a;       /* accent principal */
+  --ochre-deep: #a97440;
+  --sand: #ebddc7;        /* texte clair */
+  --sand-dim: rgba(235, 221, 199, 0.62);
+  --indigo: #1f2a4a;      /* accent nocturne */
+  --copper-green: #3f7d63; /* signal discret */
+  --font-display: "Fraunces", Georgia, serif;
+  --font-ui: "DM Sans", system-ui, sans-serif;
+  --radius: 14px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  background: var(--night-banco);
+  color: var(--sand);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+  touch-action: none; /* la visionneuse gère ses gestes */
+}
+#app { position: fixed; inset: 0; }
+#viewport, #viewport canvas { position: absolute; inset: 0; }
+button { font-family: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--ochre); outline-offset: 2px; border-radius: 8px; }
+
+/* ─── Barre supérieure ─── */
+#topbar {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 20;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: calc(10px + var(--safe-t)) 14px 24px;
+  background: linear-gradient(to bottom, rgba(20, 16, 13, 0.66), transparent);
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+#topbar > * { pointer-events: auto; }
+#wordmark { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+#brand {
+  font-family: var(--font-display); font-weight: 700; font-size: 20px;
+  color: var(--sand); letter-spacing: 0.02em;
+}
+/* Chip du site courant : deviendra le sélecteur de sites (multi-monuments) */
+#site-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 32px; padding: 2px 8px 2px 0;
+  font-size: 11px; color: var(--sand-dim); letter-spacing: 0.07em; text-transform: uppercase;
+  transition: color 0.2s ease;
+}
+#site-chip svg { opacity: 0.65; flex: 0 0 auto; }
+#site-chip:active { color: var(--ochre); }
+
+/* ─── Menu de sélection du site ─── */
+#site-menu {
+  position: absolute; z-index: 30;
+  top: calc(52px + var(--safe-t)); left: 14px;
+  min-width: 208px; padding: 6px;
+  display: flex; flex-direction: column; gap: 2px;
+  background: rgba(26, 20, 16, 0.94);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(200, 147, 90, 0.22);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  animation: site-menu-in 0.18s ease-out;
+}
+#site-menu[hidden] { display: none; }
+@keyframes site-menu-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+.site-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 11px; border-radius: 9px;
+  font-size: 14px; font-weight: 500; text-align: left;
+  color: var(--sand-dim);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.site-item:hover, .site-item:focus-visible { background: rgba(200, 147, 90, 0.14); color: var(--sand); }
+.site-item.current { color: var(--ochre); font-weight: 700; }
+.site-item.current::before { content: "●"; font-size: 8px; }
+.site-item:not(.current)::before { content: "○"; font-size: 8px; opacity: 0.5; }
+.site-note {
+  margin-top: 4px; padding: 8px 11px 4px;
+  border-top: 1px solid rgba(235, 221, 199, 0.1);
+  font-size: 11.5px; line-height: 1.45; color: rgba(235, 221, 199, 0.45);
+}
+#top-actions { display: flex; gap: 8px; }
+#lang-btn, #share-btn {
+  min-width: 44px; height: 44px; display: grid; place-items: center;
+  background: rgba(42, 31, 24, 0.72); border: 1px solid rgba(200, 147, 90, 0.25);
+  border-radius: 999px; color: var(--sand); font-size: 13px; font-weight: 700;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+#lang-btn:active, #share-btn:active { transform: scale(0.94); }
+
+/* ─── Bandeau fidélité ─── */
+#fidelity {
+  position: absolute; top: calc(64px + var(--safe-t)); left: 50%; transform: translateX(-50%);
+  z-index: 15; max-width: min(92vw, 560px);
+  font-size: 11.5px; line-height: 1.4; color: var(--sand-dim);
+  background: rgba(20, 16, 13, 0.55); border: 1px solid rgba(235, 221, 199, 0.12);
+  padding: 6px 12px; border-radius: 999px; backdrop-filter: blur(4px);
+  transition: opacity 0.6s ease;
+}
+#fidelity.fade { opacity: 0; pointer-events: none; }
+
+/* ─── Invite premier geste ─── */
+#gesture-hint {
+  position: absolute; inset: auto 0 34% 0; z-index: 18; text-align: center;
+  font-size: 14.5px; color: var(--sand); opacity: 0.9;
+  text-shadow: 0 1px 8px rgba(20, 16, 13, 0.9);
+  animation: hint-pulse 2.6s ease-in-out infinite;
+  pointer-events: none; transition: opacity 0.5s ease;
+}
+@keyframes hint-pulse { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+/* ─── Marqueurs POI ─── */
+#markers { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+.poi-marker {
+  position: absolute; pointer-events: auto; transform: translate(-50%, -50%);
+  width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(20, 16, 13, 0.55); border: 1.5px solid var(--ochre);
+  color: var(--sand); display: grid; place-items: center;
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  transition: transform 0.15s ease, opacity 0.3s ease;
+}
+.poi-marker::after {
+  content: ""; position: absolute; inset: -6px; border-radius: 50%;
+  border: 1.5px solid rgba(200, 147, 90, 0.5);
+  animation: marker-ping 2.4s ease-out infinite;
+}
+.poi-marker:active { transform: translate(-50%, -50%) scale(0.9); }
+.poi-marker svg { width: 19px; height: 19px; }
+@keyframes marker-ping {
+  0% { transform: scale(0.7); opacity: 0.9; }
+  70% { transform: scale(1.35); opacity: 0; }
+  100% { opacity: 0; }
+}
+
+/* ─── Barre du temps (§8.3 redesign) — compacte : pilule centrée,
+       au-dessus du dock de modes, jamais de chevauchement ─── */
+#timebar-wrap {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: calc(76px + var(--safe-b)); z-index: 20;
+  width: min(340px, calc(100vw - 24px));
+  transition: opacity 0.4s ease;
+}
+.tb {
+  background: rgba(20, 16, 13, 0.58);
+  border: 1px solid rgba(200, 147, 90, 0.22);
+  border-radius: 14px; padding: 7px 12px 9px;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(20, 16, 13, 0.35);
+}
+.tb-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1px; }
+.tb-clock {
+  font-family: var(--font-display); font-weight: 600; font-size: 16px; color: var(--sand);
+  font-variant-numeric: tabular-nums; letter-spacing: 0.03em;
+}
+.tb-now {
+  font-size: 9px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--ochre); padding: 4px 10px; min-height: 24px;
+  border: 1px solid rgba(200, 147, 90, 0.35); border-radius: 999px;
+}
+.tb-now:active { transform: scale(0.95); }
+.tb-track { position: relative; height: 30px; cursor: ew-resize; touch-action: none; }
+.tb-rail {
+  position: absolute; left: 0; right: 0; top: 12px; height: 6px; border-radius: 999px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(235, 221, 199, 0.08);
+}
+.tb-tick { position: absolute; top: 20px; width: 1px; height: 4px; background: rgba(235, 221, 199, 0.3); }
+/* libellés d'heures retirés : le rail dégradé se lit seul, la place gagnée
+   profite à la scène (retour « moins de place ») */
+.tb-tick b { display: none; }
+.tb-event {
+  position: absolute; top: 11.5px; width: 7px; height: 7px; border-radius: 50%;
+  transform: translateX(-50%); pointer-events: none;
+}
+.tb-event b {
+  position: absolute; bottom: 9px; left: 50%; transform: translateX(-50%);
+  font-weight: 600; font-size: 8px; letter-spacing: 0.03em; white-space: nowrap;
+  color: rgba(235, 221, 199, 0.7);
+}
+.tb-rise { background: #f2c66d; box-shadow: 0 0 9px rgba(242, 198, 109, 0.9); }
+.tb-set { background: #e8a05a; box-shadow: 0 0 9px rgba(232, 160, 90, 0.8); }
+.tb-knob {
+  position: absolute; top: 15px; left: 0; width: 24px; height: 24px; border-radius: 50%;
+  transform: translate(-50%, -50%);
+  display: grid; place-items: center; pointer-events: none;
+  background: radial-gradient(circle at 35% 32%, #ffe6a8, #f2c66d 55%, #d99a4a);
+  color: #7a4a1e;
+  box-shadow: 0 0 0 3px rgba(242, 198, 109, 0.22), 0 0 14px rgba(255, 214, 130, 0.55),
+    0 2px 6px rgba(20, 16, 13, 0.5);
+  transition: left 0.09s linear, background 0.35s ease, box-shadow 0.35s ease;
+}
+.tb-knob svg { position: absolute; width: 13px; height: 13px; }
+.tb-knob svg:last-child { display: none; }
+.tb-knob.night {
+  background: radial-gradient(circle at 38% 35%, #f4f6ff, #cfd8ee 60%, #8fa0c8);
+  color: #3d4b74;
+  box-shadow: 0 0 0 3px rgba(207, 216, 238, 0.18), 0 0 16px rgba(200, 215, 255, 0.4),
+    0 3px 8px rgba(20, 16, 13, 0.5);
+}
+.tb-knob.night svg:first-child { display: none; }
+.tb-knob.night svg:last-child { display: block; }
+.tb-track.grabbing .tb-knob { transition: none; }
+
+/* ─── Barre de modes ─── */
+#modebar {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: calc(16px + var(--safe-b)); z-index: 21;
+  display: flex; gap: 4px; padding: 5px;
+  background: rgba(42, 31, 24, 0.85); border: 1px solid rgba(200, 147, 90, 0.22);
+  border-radius: 999px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.mode-btn {
+  min-width: 84px; height: 46px; border-radius: 999px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  color: var(--sand-dim); transition: background 0.25s ease, color 0.25s ease;
+}
+.mode-btn span { font-size: 9.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
+.mode-btn.active { background: var(--ochre); color: var(--night-banco); }
+
+/* Bouton « Visite » : même dock, allure d'action (pas un mode caméra) */
+.mode-tour { color: var(--ochre); }
+.mode-tour[hidden] { display: none; }
+.mode-tour svg { width: 18px; height: 18px; }
+.mode-tour:active { transform: scale(0.96); }
+
+/* ─── Mini-lecteur de narration (§7.4) — non modal, au-dessus de la scène ─── */
+#player {
+  position: absolute; left: 50%; transform: translateX(-50%) translateY(10px);
+  bottom: calc(14px + var(--safe-b)); z-index: 32;
+  width: min(560px, calc(100vw - 20px));
+  padding: 10px 12px 11px;
+  background: rgba(20, 16, 13, 0.88);
+  border: 1px solid rgba(200, 147, 90, 0.28);
+  border-radius: 16px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 18px 44px rgba(20, 16, 13, 0.5);
+  opacity: 0; transition: opacity 0.25s ease, transform 0.25s ease;
+}
+#player[hidden] { display: none; }
+#player.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.pl-caption {
+  display: none; font-size: 14px; line-height: 1.45; color: var(--sand);
+  margin: 0 4px 9px;
+}
+#player.has-caption .pl-caption {
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.pl-row { display: flex; align-items: center; gap: 6px; }
+.pl-btn {
+  width: 38px; height: 38px; border-radius: 50%; flex: 0 0 auto;
+  display: grid; place-items: center; color: var(--sand-dim);
+  transition: color 0.2s ease, background 0.2s ease;
+}
+.pl-btn[hidden] { display: none; }
+.pl-btn:active { transform: scale(0.92); }
+.pl-play { width: 42px; height: 42px; background: var(--ochre); color: var(--night-banco); }
+.pl-close { color: var(--sand-dim); }
+.pl-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 0 4px; }
+.pl-kicker { font-size: 9px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ochre); }
+.pl-title {
+  font-size: 13.5px; font-weight: 500; color: var(--sand);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pl-track {
+  position: relative; height: 3px; margin-top: 6px; border-radius: 999px;
+  background: rgba(235, 221, 199, 0.18); overflow: hidden;
+}
+.pl-fill { position: absolute; inset: 0 auto 0 0; width: 0%; background: var(--ochre); border-radius: 999px; }
+
+/* ─── Scène en écoute / en visite : on libère la vue et les contrôles ─── */
+#app.touring #modebar, #app.touring #timebar-wrap, #app.touring #markers,
+#app.listening #timebar-wrap {
+  opacity: 0; pointer-events: none;
+}
+#app.touring #modebar, #app.touring #timebar-wrap, #app.touring #markers,
+#app.listening #timebar-wrap { transition: opacity 0.35s ease; }
+#app.touring #walk-stick { display: none; }
+/* Écoute d'une fiche : le lecteur se pose au-dessus du dock, qui reste
+   utilisable (on peut passer en marche ou changer de mode en écoutant). */
+#app.listening:not(.touring) #player { bottom: calc(86px + var(--safe-b)); }
+
+/* ─── Joystick marche — au-dessus du dock (timebar + modes) ─── */
+#walk-stick {
+  position: absolute; left: 16px; bottom: calc(196px + var(--safe-b)); z-index: 19;
+  width: 104px; height: 104px; border-radius: 50%;
+  background: rgba(42, 31, 24, 0.5); border: 1.5px solid rgba(200, 147, 90, 0.35);
+  touch-action: none;
+}
+#walk-stick-knob {
+  position: absolute; left: 50%; top: 50%; width: 44px; height: 44px;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: rgba(200, 147, 90, 0.85);
+  box-shadow: 0 2px 10px rgba(20, 16, 13, 0.5);
+}
+
+/* ─── Feuille coulissante ─── */
+#sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 30;
+  background: var(--clay); border-radius: 22px 22px 0 0;
+  border-top: 1px solid rgba(200, 147, 90, 0.3);
+  box-shadow: 0 -18px 50px rgba(20, 16, 13, 0.65);
+  /* +48px : fermée, la carte doit passer sous le bord BAS même décollée
+     du bas (desktop, bottom 24px) — sinon elle dépasse à l'écran */
+  transform: translateY(calc(100% + 48px)); transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+  max-height: calc(100vh - var(--safe-t)); display: flex; flex-direction: column;
+}
+#sheet.open { transform: translateY(0); }
+#sheet-handle {
+  width: 46px; height: 5px; border-radius: 3px; margin: 10px auto 2px;
+  background: rgba(235, 221, 199, 0.35); cursor: grab; touch-action: none; flex: 0 0 auto;
+}
+#sheet-body {
+  overflow-y: auto; padding: 10px 20px calc(26px + var(--safe-b));
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y; /* le canvas est en touch-action:none : le scroll de la feuille doit passer */
+}
+#sheet h2 {
+  font-family: var(--font-display); font-weight: 600; font-size: 24px;
+  color: var(--sand); margin-bottom: 4px;
+}
+#sheet .poi-kinds { display: flex; gap: 6px; margin-bottom: 12px; }
+.kind-badge {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 3px 9px; border-radius: 999px;
+}
+.kind-badge.fact { background: rgba(63, 125, 99, 0.22); color: #8fc4ad; border: 1px solid rgba(63, 125, 99, 0.5); }
+.kind-badge.tradition { background: rgba(200, 147, 90, 0.16); color: var(--ochre); border: 1px solid rgba(200, 147, 90, 0.45); }
+#sheet .poi-photo {
+  width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: var(--radius);
+  margin-bottom: 12px; background: var(--clay-soft);
+}
+#sheet .poi-short { font-size: 15.5px; line-height: 1.55; color: var(--sand); }
+#sheet .poi-long { font-size: 14px; line-height: 1.6; color: var(--sand-dim); margin-top: 10px; display: none; }
+#sheet .poi-long.show { display: block; }
+.sheet-more { color: var(--ochre); font-size: 13.5px; font-weight: 700; margin-top: 8px; padding: 6px 0; }
+#sheet .poi-audio {
+  display: flex; align-items: center; gap: 10px; margin-top: 14px;
+  background: var(--clay-soft); border-radius: var(--radius); padding: 12px 14px;
+  font-size: 13.5px; font-weight: 500; width: 100%;
+}
+#sheet .poi-audio:disabled { opacity: 0.45; }
+#sheet .poi-audio .play-ico {
+  width: 34px; height: 34px; border-radius: 50%; background: var(--ochre); color: var(--night-banco);
+  display: grid; place-items: center; flex: 0 0 auto;
+}
+#sheet .poi-source {
+  margin-top: 16px; padding-top: 12px; font-size: 11.5px; color: var(--sand-dim);
+  border-top: 1px solid rgba(235, 221, 199, 0.1);
+}
+/* Séparateur motif bogolan discret */
+.bogolan-sep {
+  height: 6px; margin: 14px 0; opacity: 0.5;
+  background-image: repeating-linear-gradient(90deg, var(--ochre) 0 2px, transparent 2px 10px),
+    repeating-linear-gradient(90deg, transparent 0 5px, var(--sand-dim) 5px 6px, transparent 6px 15px);
+  background-size: 15px 2px, 15px 1px; background-position: 0 1px, 0 4px; background-repeat: repeat-x;
+}
+
+/* ─── Chargement ─── */
+#loading {
+  position: absolute; inset: 0; z-index: 50; display: grid; place-items: center;
+  background: radial-gradient(120% 90% at 50% 100%, #3a2c21 0%, var(--night-banco) 62%);
+  transition: opacity 0.9s ease;
+}
+#loading.done { opacity: 0; pointer-events: none; }
+#loading-poster { position: relative; width: min(420px, 86vw); text-align: center; filter: blur(0px); }
+#poster-silhouette { width: 100%; height: auto; opacity: 0.5; }
+#loading-ring { width: 52px; margin: 26px auto 10px; }
+#loading-ring svg { width: 52px; height: 52px; transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: rgba(235, 221, 199, 0.12); stroke-width: 3; }
+.ring-fg {
+  fill: none; stroke: var(--ochre); stroke-width: 3; stroke-linecap: round;
+  stroke-dasharray: 125.6; stroke-dashoffset: 125.6; transition: stroke-dashoffset 0.3s ease;
+}
+#loading-phrase { font-family: var(--font-display); font-style: italic; font-size: 14.5px; color: var(--sand-dim); min-height: 20px; }
+
+/* ─── Carte-titre ─── */
+#titlecard {
+  position: absolute; inset: 0; z-index: 25; display: grid; place-content: center; text-align: center;
+  pointer-events: none; opacity: 0; transition: opacity 1.2s ease;
+}
+#titlecard.show { opacity: 1; }
+#tc-title {
+  font-family: var(--font-display); font-weight: 700; font-size: clamp(30px, 7vw, 58px);
+  color: var(--sand); text-shadow: 0 2px 26px rgba(20, 16, 13, 0.85); letter-spacing: 0.01em;
+}
+#tc-sub { font-size: clamp(13px, 2.6vw, 16px); color: var(--sand-dim); margin-top: 10px; letter-spacing: 0.12em; text-transform: uppercase; }
+
+/* ─── Toast partage ─── */
+#toast {
+  position: absolute; left: 50%; bottom: calc(210px + var(--safe-b)); transform: translateX(-50%) translateY(10px);
+  z-index: 40; background: var(--indigo); color: var(--sand); font-size: 13.5px; font-weight: 500;
+  padding: 10px 18px; border-radius: 999px; opacity: 0; transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: none; max-width: min(90vw, 420px); text-align: center;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ─── Accessibilité : réduire les animations (§8.4) ─── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.2s !important; }
+}
+
+/* ─── Téléphones : dock à 4 boutons, lecteur compact ─── */
+@media (max-width: 430px) {
+  .mode-btn { min-width: 68px; }
+  #player { padding: 9px 10px 10px; }
+  .pl-title { font-size: 12.5px; }
+  .pl-caption { font-size: 13.5px; }
+  .pl-btn { width: 34px; height: 34px; }
+  .pl-play { width: 40px; height: 40px; }
+}
+
+/* ─── Téléphones en paysage : dock compact, libérer la hauteur ─── */
+@media (max-width: 899px) and (max-height: 480px) {
+  #timebar-wrap { bottom: calc(66px + var(--safe-b)); width: min(300px, calc(100vw - 20px)); }
+  .tb { padding: 4px 10px 6px; }
+  .tb-track { height: 24px; }
+  .tb-rail { top: 9px; height: 6px; }
+  .tb-knob { top: 12px; width: 22px; height: 22px; }
+  .tb-event { top: 8.5px; }
+  .tb-tick, .tb-event b { display: none; }
+  .tb-clock { font-size: 14px; }
+  .tb-now { min-height: 22px; padding: 3px 8px; }
+  #modebar { bottom: calc(8px + var(--safe-b)); }
+  .mode-btn { height: 42px; min-width: 72px; }
+  #walk-stick { width: 84px; height: 84px; bottom: calc(96px + var(--safe-b)); }
+  #toast { bottom: calc(110px + var(--safe-b)); }
+}
+
+/* ─── Écrans larges : dock en coins, feuille en carte latérale ─── */
+@media (min-width: 900px) {
+  #timebar-wrap { left: auto; right: 26px; transform: none; width: 300px; bottom: calc(24px + var(--safe-b)); }
+  #modebar { left: 26px; transform: none; }
+  /* au-dessus du dock de modes (la même coordonnée faisait se chevaucher
+     joystick et modes en plein écran PC) */
+  #walk-stick { left: 26px; bottom: calc(96px + var(--safe-b)); }
+  #toast { bottom: calc(150px + var(--safe-b)); }
+  #sheet {
+    left: auto; right: 26px; bottom: calc(24px + var(--safe-b)); width: 400px;
+    border-radius: 22px; max-height: min(72vh, 640px);
+    box-shadow: 0 18px 60px rgba(20, 16, 13, 0.7);
+  }
+}

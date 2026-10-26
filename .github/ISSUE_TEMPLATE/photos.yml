@@ -1,0 +1,68 @@
+name: Photos / plans / relevés
+description: Proposer des images utilisables pour un monument
+title: "[Photos] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lis `docs/PHOTOS.md`. **N'envoie pas d'image dont tu n'as pas les
+        droits**, et ne joins pas de fichier de plus de 20 Mo à l'issue :
+        donne un lien pour les originaux.
+  - type: dropdown
+    id: site
+    attributes:
+      label: Monument
+      options:
+        - Grande Mosquée de Djenné
+        - Grande Mosquée de Sankoré (Tombouctou)
+        - Autre monument (préciser ci-dessous)
+    validations:
+      required: true
+  - type: input
+    id: lieu
+    attributes:
+      label: Lieu précis et date de prise de vue
+      placeholder: Djenné, façade qibla — 14 février 2026
+    validations:
+      required: true
+  - type: input
+    id: auteur
+    attributes:
+      label: Auteur des images
+      description: Nom ou pseudonyme à créditer.
+    validations:
+      required: true
+  - type: textarea
+    id: contenu
+    attributes:
+      label: Ce que montrent les images
+      description: Nombre de vues, faces couvertes, détails, lumière, plan éventuel.
+      placeholder: 8 vues, les quatre faces, trois détails de torons, une vue à l'aube.
+    validations:
+      required: true
+  - type: input
+    id: resolution
+    attributes:
+      label: Résolution et format
+      placeholder: JPEG, 6000 × 4000, EXIF conservé
+  - type: input
+    id: lien
+    attributes:
+      label: Lien vers les originaux
+      description: Wikimedia Commons, archive partagée, dossier public. Les fichiers < 20 Mo peuvent venir en PR.
+      placeholder: https://commons.wikimedia.org/…
+  - type: checkboxes
+    id: droits
+    attributes:
+      label: Droits et consentement
+      options:
+        - label: Je suis l'auteur des images (ou j'ai une autorisation écrite).
+          required: true
+        - label: J'accepte leur publication sous licence CC BY 4.0, avec crédit.
+          required: true
+        - label: Aucune personne identifiable n'y figure sans son accord.
+          required: true
+        - label: Les images ne proviennent pas d'un site web, d'un réseau social ou de Street View, et ne portent pas de filigrane.
+          required: true
+        - label: Si des images ont été prises par drone, je dispose de l'autorisation nécessaire.
+          required: true

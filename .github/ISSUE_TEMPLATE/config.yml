@@ -1,0 +1,4 @@
+# Les issues vierges sont désactivées : chaque demande passe par un formulaire
+# (bug, idée, contenu, photos, monument), ce qui évite les rapports
+# inexploitables. Les questions libres passent par les discussions GitHub.
+blank_issues_enabled: false

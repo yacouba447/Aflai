@@ -1,0 +1,83 @@
+name: Nouveau monument
+description: Proposer un monument à reconstruire (périmètre, corpus, droits)
+title: "[Monument] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lis d'abord `docs/AJOUTER-UN-MONUMENT.md`. Un monument sans planche de
+        référence ni droits photos clairs ne sera pas accepté.
+  - type: input
+    id: nom
+    attributes:
+      label: Nom du monument
+      placeholder: Grande Mosquée de …
+    validations:
+      required: true
+  - type: input
+    id: lieu
+    attributes:
+      label: Lieu
+      description: Ville, quartier, coordonnées si tu les as.
+      placeholder: Djenné, Mali — 13.9054, −4.5554
+    validations:
+      required: true
+  - type: textarea
+    id: pourquoi
+    attributes:
+      label: Pourquoi ce monument ?
+      description: Intérêt patrimonial, demande locale, absence de 3D existante…
+    validations:
+      required: true
+  - type: checkboxes
+    id: corpus
+    attributes:
+      label: Quel corpus as-tu ?
+      options:
+        - label: Photos récentes, datées et de bonne résolution
+        - label: Photos anciennes / archives
+        - label: Plan, croquis ou relevé
+        - label: Sources écrites (UNESCO, CNPM, ouvrages)
+        - label: Relevé photogrammétrique ou nuage de points
+        - label: Aucun pour l'instant — je cherche
+  - type: textarea
+    id: droits
+    attributes:
+      label: Droits des images
+      description: Qui est l'auteur ? Sous quelle licence ? Y a-t-il une autorisation du site ?
+    validations:
+      required: true
+  - type: textarea
+    id: acces
+    attributes:
+      label: Accès et sensibilités
+      description: Le public peut-il entrer ? Jusqu'où ? Y a-t-il des parties à ne pas montrer ?
+    validations:
+      required: true
+  - type: textarea
+    id: echelle
+    attributes:
+      label: Échelle et dimensions connues
+      description: Au moins une mesure de référence (porte, personne, véhicule) et sa source.
+    validations:
+      required: true
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: Que souhaites-tu apporter ?
+      options:
+        - Le corpus photo et les sources
+        - La modélisation 3D
+        - Les deux
+        - Je propose seulement l'idée
+    validations:
+      required: true
+  - type: checkboxes
+    id: verifications
+    attributes:
+      label: Vérifications
+      options:
+        - label: J'ai lu docs/AJOUTER-UN-MONUMENT.md.
+          required: true
+        - label: Je peux fournir les sources des dimensions et des textes.
+          required: true

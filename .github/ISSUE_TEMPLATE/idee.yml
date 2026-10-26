@@ -1,0 +1,54 @@
+name: Idée / amélioration
+description: Proposer une évolution d'interface, d'usage ou de code
+title: "[Idée] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Une idée n'est pas un engagement : elle sera discutée, et parfois
+        refusée si elle contredit la fidélité, le budget de poids ou le
+        respect des lieux (voir CONTRIBUTING.md).
+  - type: textarea
+    id: probleme
+    attributes:
+      label: Le problème
+      description: Décris la situation actuelle, pas seulement la solution.
+      placeholder: Sur un petit écran, le dock masque la barre du temps.
+    validations:
+      required: true
+  - type: textarea
+    id: proposition
+    attributes:
+      label: La proposition
+      placeholder: Remonter le dock au-dessus de la barre, ou masquer la barre quand le dock est ouvert.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives envisagées
+  - type: dropdown
+    id: domaine
+    attributes:
+      label: Domaine
+      options:
+        - Interface / expérience
+        - Scène 3D / fidélité
+        - Contenu / fiches
+        - Audio / narration
+        - Performance / poids
+        - Accessibilité
+        - Outils de développement
+        - Documentation
+    validations:
+      required: true
+  - type: checkboxes
+    id: verifications
+    attributes:
+      label: Vérifications
+      options:
+        - label: J'ai cherché une issue ou une discussion existante.
+          required: true
+        - label: Cette idée respecte les trois règles du projet (fidélité, légèreté, respect).
+          required: true

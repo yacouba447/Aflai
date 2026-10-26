@@ -1,0 +1,57 @@
+name: Erreur de contenu
+description: Signaler une information historique, une source ou un libellé erroné
+title: "[Contenu] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de citer une source : une correction sans source sera discutée,
+        pas fusionnée. Voir CONTRIBUTING.md §7.
+  - type: input
+    id: fiche
+    attributes:
+      label: Fiche ou lieu concerné
+      placeholder: Djenné → « Les trois tours » / Sankoré → « La qibla »
+    validations:
+      required: true
+  - type: textarea
+    id: actuel
+    attributes:
+      label: Ce qui est écrit actuellement
+      description: Copie la phrase exacte.
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: Ce qui devrait être écrit
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: Lien, page, ouvrage, photo datée, relevé. Une source par affirmation.
+      placeholder: UNESCO, Vieille ville de Djenné (fiche 116), section « Description ».
+    validations:
+      required: true
+  - type: dropdown
+    id: nature
+    attributes:
+      label: Nature du problème
+      options:
+        - Fait historique erroné
+        - Chiffre ou date à recouper
+        - Source manquante ou mauvaise
+        - Tradition présentée comme un fait (ou l'inverse)
+        - Faute de langue (FR ou EN)
+        - Autre
+    validations:
+      required: true
+  - type: checkboxes
+    id: verifications
+    attributes:
+      label: Vérifications
+      options:
+        - label: J'ai vérifié que la correction n'est pas déjà apportée.
+          required: true

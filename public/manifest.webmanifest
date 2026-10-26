@@ -1,0 +1,19 @@
+{
+  "name": "Aflai — Visite immersive du patrimoine malien",
+  "short_name": "Aflai",
+  "description": "Tenez-vous devant un lieu du patrimoine malien, à toute heure du jour, où que vous soyez.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#14100D",
+  "theme_color": "#14100D",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
