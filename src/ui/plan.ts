@@ -14,7 +14,8 @@ export interface Pose { x: number; z: number; hx: number; hz: number; north: Pt;
 /** Lieu à visiter ; `n` = numéro d'étape, 0 hors parcours. */
 export interface Stop { poi: string; n: number; x: number; z: number }
 
-const C = { ground: "#26326a", town: "#3d4b8d", base: "#5c6bb0", mass: "#f6f1e7", open: "#8f9bd0", dots: "#5fa08a", hot: "#ff8a5b", ink: "#141b3a" };
+/** Le fond reste vide : c'est le verre du bouton ou du panneau qui le porte. */
+const C = { town: "rgba(255,255,255,.2)", base: "rgba(255,255,255,.34)", mass: "#ffffff", open: "#b9bcc6", dots: "rgba(150,226,184,.62)", hot: "#ff8a5b", ink: "#15171f" };
 
 /**
  * Le plan vivant : une rondelle tournée dans le sens du regard, et le grand
@@ -62,7 +63,7 @@ export class Plan {
     if (key === this.last) return;
     this.last = key;
     const { center, reach } = this.data;
-    this.paint(this.mini, p.foot ? [p.x, p.z] : center, p.foot ? 42 : reach, [p.hx, p.hz], p, true);
+    this.paint(this.mini, p.foot ? [p.x, p.z] : center, p.foot ? (this.mini.clientWidth < 80 ? 78 : 42) : reach, [p.hx, p.hz], p, true);
     if (open) this.paint(this.big, center, reach, p.north, p, false);
   }
 
@@ -75,8 +76,7 @@ export class Plan {
     const at = (x: number, z: number): Pt => [W / 2 + ((x - cx) * -uz + (z - cz) * ux) * s, H / 2 - ((x - cx) * ux + (z - cz) * uz) * s];
     const [ox, oy] = at(0, 0);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.fillStyle = C.ground;
-    g.fillRect(0, 0, W, H);
+    g.clearRect(0, 0, W, H);
     g.setTransform(-uz * s * dpr, -ux * s * dpr, ux * s * dpr, -uz * s * dpr, ox * dpr, oy * dpr);
     for (const [color, path] of this.layers) { g.fillStyle = color; g.fill(path); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -95,10 +95,10 @@ export class Plan {
 
     // les étapes ; sur la rondelle, seule l'étape visée reste au bord
     g.textAlign = "center"; g.textBaseline = "middle";
-    const r = !round ? 13 : p.foot ? 8 : 4; // vu d'en haut, la rondelle n'a que des points
+    const small = R < 40, r = !round ? 13 : p.foot && !small ? 8 : 3.5; // vu d'en haut, la rondelle n'a que des points
     for (const o of [...this.stops].sort((i, j) => +(i.poi === this.focus) - +(j.poi === this.focus))) {
       const q = at(o.x, o.z), hot = o.poi === this.focus;
-      if (round && !hot && Math.hypot(q[0] - W / 2, q[1] - H / 2) > R - r) continue;
+      if (round && !hot && (small || Math.hypot(q[0] - W / 2, q[1] - H / 2) > R - r)) continue;
       const [x, y] = rim(q, r + 3);
       g.fillStyle = hot ? C.hot : this.seen.has(o.poi) ? C.mass : C.ink;
       g.strokeStyle = hot || this.seen.has(o.poi) ? C.ink : C.mass;
@@ -109,10 +109,11 @@ export class Plan {
       if (r > 4) g.fillText(o.n ? String(o.n) : "•", x, y + 0.5);
     }
     g.fillStyle = C.hot; g.strokeStyle = C.mass; g.lineWidth = 2;
-    g.beginPath(); g.arc(vx, vy, round ? 5.5 : 7, 0, 7); g.fill(); g.stroke();
+    g.beginPath(); g.arc(vx, vy, small ? 4.5 : round ? 5.5 : 7, 0, 7); g.fill(); g.stroke();
     const [nx, ny] = rim([W / 2 + (p.north[0] * -uz + p.north[1] * ux) * 1e4, H / 2 - (p.north[0] * ux + p.north[1] * uz) * 1e4], 9);
     g.fillStyle = C.mass;
     g.font = '700 13px "DM Sans", sans-serif';
+    if (small) return;
     if (round) g.fillText("N", nx, ny); else g.fillText("N", W / 2, 14);
   }
 }

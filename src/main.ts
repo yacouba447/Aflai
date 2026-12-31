@@ -145,13 +145,16 @@ if (params.has("poi")) {
 }
 
 // ─── Modes ───
+/** Joystick à l'écran : toucher le sol suffit pour marcher, il ne vient qu'à la demande. */
+let stick = localStorage.getItem("aflai-stick") === "1" && !finePointer;
+const viewBtn = $("view-btn"), stickBtn = $("stick-btn");
 const modeBtns = Array.from(modebar.querySelectorAll<HTMLButtonElement>(".mode-btn[data-mode]"));
 function markMode(mode: Mode) {
   modeBtns.forEach((b) => { const on = b.dataset.mode === mode; b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on)); });
 }
 function setModeUI(mode: Mode) {
   markMode(mode);
-  walkStick.hidden = mode !== "walk" || (finePointer && viewer.immersive);
+  walkStick.hidden = mode !== "walk" || !stick;
   appEl.classList.toggle("immersed", mode === "walk" && viewer.immersive);
   wake();
   if (appEl.classList.contains("touring")) return;
@@ -168,7 +171,7 @@ function wake() {
   clearTimeout(quietTimer);
   quietTimer = window.setTimeout(() => {
     // rien ne s'efface sous la main, ni un panneau ouvert
-    const busy = !sheetEl.hidden || !siteMenu.hidden || !timebarEl.hidden || atlas.open || (mouse && appEl.querySelector(":is(#topbar, #modebar, #mini, #player) :hover"));
+    const busy = !sheetEl.hidden || !siteMenu.hidden || !timebarEl.hidden || modebar.classList.contains("open") || atlas.open || (mouse && appEl.querySelector(":is(#topbar, #modebar, #mini, #player) :hover"));
     if (appEl.classList.contains("immersed") && !busy) appEl.classList.add("quiet");
     else wake();
   }, 4200);
@@ -247,9 +250,33 @@ modeBtns.forEach((b) =>
     const mode = b.dataset.mode as Mode;
     viewer.setMode(mode);
     setModeUI(mode);
+    openView(false);
     scheduleUrlSync();
   })
 );
+
+/** Écran compact : les trois hauteurs de vue se cachent derrière un bouton. */
+function openView(on: boolean) {
+  modebar.classList.toggle("open", on);
+  viewBtn.setAttribute("aria-expanded", String(on));
+}
+viewBtn.addEventListener("click", () => { closePanels(); hideHint(); openView(!modebar.classList.contains("open")); });
+stickBtn.hidden = finePointer;
+stickBtn.setAttribute("aria-pressed", String(stick));
+stickBtn.addEventListener("click", () => {
+  stick = !stick;
+  localStorage.setItem("aflai-stick", stick ? "1" : "0");
+  stickBtn.setAttribute("aria-pressed", String(stick));
+  walkStick.hidden = viewer.getMode() !== "walk" || !stick;
+});
+// sur un écran compact, le son et la VR passent dans le menu
+const compact = window.matchMedia("(max-width: 899px), (max-height: 480px)");
+function arrange() {
+  if (compact.matches) $("site-note").after(vrBtn, soundBtn);
+  else { $("top-actions").prepend(vrBtn); $("top-actions").append(soundBtn); }
+}
+arrange();
+compact.addEventListener("change", arrange);
 
 // ─── Narration (§7.4) & visite guidée ───
 // Un seul lecteur, non modal : il survit au changement de fiche et à la
@@ -514,13 +541,14 @@ function applyStrings() {
   vrBtn.querySelector("span")!.textContent = vrBtn.title = s.vr.enter;
   $("vr-note").textContent = s.vr.how;
   modebar.setAttribute("aria-label", s.nav.height);
-  for (const [id, label] of [["mini", s.nav.plan], ["atlas-close", s.nav.close], ["sheet-close", s.nav.close]]) { $(id).title = label; $(id).setAttribute("aria-label", label); }
+  for (const [id, label] of [["mini", s.nav.plan], ["atlas-close", s.nav.close], ["sheet-close", s.nav.close], ["view-btn", s.nav.height]]) { $(id).title = label; $(id).setAttribute("aria-label", label); }
   atlas.querySelector("h2")!.textContent = s.nav.where;
   atlas.querySelector("p")!.textContent = s.nav.planHint;
   player.setStops(stops.filter((o) => o.n).map((o) => poiOf(o).title[getLang()]), s.tour.start);
   renderAtlasList();
   updatePlace(true);
-  soundBtn.title = s.scene.sound;
+  stickBtn.textContent = s.scene.stick;
+  soundBtn.querySelector("span")!.textContent = soundBtn.title = s.scene.sound;
   soundBtn.setAttribute("aria-label", s.scene.sound);
   markerEls.forEach((el, id) => { el.dataset.title = currentSite.pois.find((p) => p.id === id)?.title[getLang()] ?? ""; });
   modeBtns.forEach((b) => {
@@ -555,9 +583,10 @@ for (const [btn, panel] of panels) {
 // fermer au tap ailleurs
 document.addEventListener("pointerdown", (e) => {
   if (!panels.some((pair) => pair.some((el) => el.contains(e.target as Node)))) closePanels();
+  if (![viewBtn, modebar].some((el) => el.contains(e.target as Node))) openView(false);
 });
 window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { closePanels(); sheet.close(); }
+  if (e.key === "Escape") { closePanels(); openView(false); sheet.close(); }
   else if (e.key.toLowerCase() === "m" && !e.ctrlKey && !e.metaKey && !e.altKey) atlas.open ? atlas.close() : $("mini").click();
 });
 
@@ -699,17 +728,14 @@ function reveal() {
   loading.classList.add("done");
   topbar.hidden = false;
   modebar.hidden = false;
-  $("mini").hidden = false;
+  $("mini").hidden = viewBtn.hidden = false;
   appEl.classList.add("ready");
-  fidelity.hidden = false;
   titlecard.hidden = false;
   titlecard.classList.add("show");
   viewer.begin();
   if (viewer.immersive) markMode("walk");
   else showHint(strings().hint.orbit);
-  // le bandeau de fidélité s'efface tout seul — sur mobile il masque la scène
-  setTimeout(() => fidelity.classList.add("fade"), 12000);
-  setTimeout(() => titlecard.classList.remove("show"), reducedMotion ? 2500 : 5200);
+  setTimeout(() => titlecard.classList.remove("show"), reducedMotion ? 2500 : 6200);
   setTimeout(() => (loading.style.display = "none"), 1200);
 }
 viewer.ready

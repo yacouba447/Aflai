@@ -20,9 +20,10 @@ relève de la **tradition orale** ; rien n'est inventé pour faire joli.
 - **Soleil et lune réels** : position calculée pour les coordonnées du site,
   curseur d'heure de 5 h à minuit, teintes crépusculaires.
 - **On se déplace dans le lieu** : toucher le sol pour y marcher, glisser pour
-  regarder (aussi : clavier, joystick sur écran tactile). Un **plan vivant**
+  regarder (aussi : clavier, joystick en option sur écran tactile). Un **plan vivant**
   montre où l'on est et mène à n'importe quel point ; trois hauteurs de vue
-  (au sol, autour, ciel). À pied, l'interface s'efface toute seule.
+  (au sol, autour, ciel). Les commandes sont
+  en verre transparent ; à pied, elles s'effacent toutes seules.
 - **Au casque VR** (WebXR) : le bouton « Entrer en VR » apparaît dans le
   navigateur du casque. On vise le sol pour se déplacer, ou l'on marche au
   stick ; un carnet porte la visite guidée, l'heure et la sortie. Mains nues

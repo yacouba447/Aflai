@@ -34,6 +34,12 @@ sonore soit livré sans reprise de code.
   fichiers ne sont pas téléchargés — synthèse ou sous-titres.
 - **Mouvement réduit** : `prefers-reduced-motion` supprime les voyages de
   caméra (coupe franche) et raccourcit l'intro.
+- **Verre** : seules les commandes flottantes sont en verre (`--glass` pour les
+  petites, `--thick` pour les panneaux de texte), jamais les repères posés dans
+  la scène ni un verre sur un autre. Texte à 4,5:1 au moins sur l'image réelle,
+  de jour comme de nuit ; fond plein si l'appareil demande moins de transparence.
+- **Écran compact** (téléphone, tablette debout) : au repos, cinq commandes —
+  menu, heure, plan, visite, hauteur de vue. Le reste vit dans le menu.
 - **Clavier** : espace = lecture/pause, ← → = station précédente/suivante,
   échap = quitter.
 - **Portrait** : chaque station peut fixer `rPortrait` (recul) pour ne pas

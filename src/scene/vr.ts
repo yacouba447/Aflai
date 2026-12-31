@@ -27,7 +27,7 @@ export interface VrHost {
   step(): void;
 }
 
-const NIGHT = "#141b3a", SOFT = "#2d3a74", COTTON = "#f6f1e7", DIM = "#b9c0dc", HOT = "#ff8a5b";
+const INK = "#15171f", GLASS = "rgba(20,22,30,.66)", FILL = "rgba(255,255,255,.16)", COTTON = "#ffffff", DIM = "#dcdee6", HOT = "#ff8a5b";
 const overlay = (o: THREE.MeshBasicMaterialParameters = {}) => new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false, ...o });
 
 /** Panneau dessiné en canvas, avec ses touches. */
@@ -75,7 +75,11 @@ class Panel {
     this.shown = sig;
     const { g, w, h } = this, pad = 44;
     g.clearRect(0, 0, w, h);
-    g.fillStyle = NIGHT; g.beginPath(); g.roundRect(0, 0, w, h, 18); g.fill();
+    g.fillStyle = GLASS; g.beginPath(); g.roundRect(2, 2, w - 4, h - 4, 56); g.fill();
+    // l'arête du verre : claire en haut, à peine visible en bas
+    const rim = g.createLinearGradient(0, 0, 0, h);
+    rim.addColorStop(0, "rgba(255,255,255,.75)"); rim.addColorStop(0.5, "rgba(255,255,255,.18)"); rim.addColorStop(1, "rgba(255,255,255,.4)");
+    g.strokeStyle = rim; g.lineWidth = 3; g.stroke();
     g.textBaseline = "middle";
     this.keys = [];
     if (only) {
@@ -94,9 +98,9 @@ class Panel {
         g.textAlign = "center";
         row.forEach(([id, label, on], i) => {
           const x = pad + i * (kw + gap);
-          g.fillStyle = on ? HOT : id === hover ? COTTON : SOFT;
-          g.beginPath(); g.roundRect(x, y, kw, kh, 10); g.fill();
-          g.fillStyle = on || id === hover ? NIGHT : COTTON; g.font = "600 32px 'DM Sans', sans-serif";
+          g.fillStyle = on ? HOT : id === hover ? COTTON : FILL;
+          g.beginPath(); g.roundRect(x, y, kw, kh, kh / 2); g.fill();
+          g.fillStyle = on || id === hover ? INK : COTTON; g.font = "600 32px 'DM Sans', sans-serif";
           g.fillText(label, x + kw / 2, y + kh / 2 + 2);
           this.keys.push({ id, x, y, w: kw, h: kh });
         });
@@ -150,7 +154,8 @@ export class VrVisit {
 
     const c = document.createElement("canvas"), g = c.getContext("2d")!;
     c.width = c.height = 128;
-    g.fillStyle = NIGHT; g.beginPath(); g.arc(64, 64, 62, 0, 6.283); g.fill();
+    g.fillStyle = GLASS; g.beginPath(); g.arc(64, 64, 61, 0, 6.283); g.fill();
+    g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 3; g.stroke();
     g.fillStyle = COTTON; for (const y of [42, 60, 78]) g.fillRect(36, y, 56, 8);
     this.puck = new THREE.Mesh(new THREE.CircleGeometry(0.05, 32), overlay({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide }));
     this.puck.material.map!.colorSpace = THREE.SRGBColorSpace;

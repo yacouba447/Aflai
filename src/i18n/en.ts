@@ -8,7 +8,7 @@ export const en: UIStrings = {
   titlecard: { sub: "Mali heritage · Immersive visit" },
   modes: { orbit: "Around", walk: "Ground", aerial: "Sky" },
   hint: {
-    stroll: "Tap the ground to walk there · drag to look around", strollMouse: "Click the ground to walk there · drag to look around · or arrows and WASD", orbit: "Drag to circle the site · pinch to move closer",
+    stroll: "Tap the ground to walk there", strollMouse: "Click the ground to walk there · drag to look around · or arrows and WASD", orbit: "Drag to circle the site · pinch to move closer",
     walk: "Joystick to move · drag the screen to look around",
     aerial: "Drag to fly over the site · pinch to change altitude",
   },
@@ -18,7 +18,7 @@ export const en: UIStrings = {
   sheet: { more: "Read more", less: "Show less", audio: "Listen to narration" },
   tour: { start: "Start the tour", kicker: "Guided tour", end: "End of the tour — explore freely" },
   player: { play: "Play", pause: "Pause", prev: "Previous stop", next: "Next stop", close: "Stop narration", narration: "Narration" },
-  scene: { sound: "Ambient sound", full: "Full screen" },
+  scene: { sound: "Ambient sound", stick: "Joystick", full: "Full screen" },
   vr: {
     enter: "Enter VR",
     how: "Got a VR headset? Open this page in its browser: the “Enter VR” button appears there.",

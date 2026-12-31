@@ -218,7 +218,7 @@ src/
     ambience.ts      sons d'ambiance, synthétisés (aucun fichier)
     tour.ts          conducteur de la visite
     timebar.ts       heure du jour : moments et rail solaire
-  styles.css         palette indigo, mise en page, états
+  styles.css         verre des commandes, mise en page, états
 tools/               scripts de développement (non livrés)
 public/assets/       images des fiches — voir public/assets/CREDITS.md
 ```
