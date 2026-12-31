@@ -27,7 +27,10 @@ export interface TourView {
 export interface TourStation {
   /** Id de la fiche POI qui porte le texte de la station. */
   poi: string;
-  view: TourView;
+  /** Cadrage en orbite… */
+  view?: TourView;
+  /** … ou marche à hauteur d'yeux : chemin [x, z], puis point regardé. */
+  walk?: { path: [number, number][]; look: [number, number, number] };
   /** Pause après la fin de la narration avant d'enchaîner (s). */
   hold?: number;
 }
@@ -38,93 +41,21 @@ export interface TourDef {
 }
 
 export const TOURS: Record<string, TourDef> = {
-  // Sankoré : dehors (les murs, le minaret) → le seuil → la cour → la salle
-  // → la cour encore, du côté de l'entretien annuel.
-  tombouctou: {
-    id: "tombouctou",
-    stations: [
-      {
-        // Arrivée par la rue ouest : la silhouette d'ensemble, les murs, le
-        // minaret, et la ville autour — on situe avant de détailler.
-        poi: "murs",
-        view: { target: [14, 5, -24], r: 44, rPortrait: 62, theta: -2.95, phi: 1.12 },
-      },
-      {
-        // Le minaret, depuis la rue, à hauteur de tour : socle, fruit,
-        // torons, couronnement, piton.
-        poi: "minaret",
-        view: { target: [17, 9, -33], r: 30, rPortrait: 44, theta: 3.0, phi: 1.46 },
-      },
-      {
-        // Le monument dans la ville (UNESCO, les trois mosquées, les
-        // mausolées) : vue large depuis le sud.
-        poi: "patrimoine",
-        view: { target: [0, 6, 0], r: 48, rPortrait: 70, theta: -1.15, phi: 1.0 },
-      },
-      {
-        // La cour : on entre, la salle et le minaret se répondent.
-        poi: "universite",
-        view: { target: [8, 4, -10], r: 32, theta: -1.57, phi: 1.42 },
-      },
-      {
-        // La salle de prière : la façade côté cour, le porche, la ligne de
-        // toit et les torons — le volume du hall se lit d'un seul regard.
-        poi: "qibla",
-        view: { target: [4, 6, -2], r: 26, theta: -2.4, phi: 1.2 },
-      },
-      {
-        // Retour cour, face à la porte : l'entretien, la communauté, le
-        // crépi — la mosquée vivante plutôt que le monument figé.
-        poi: "crepissage",
-        view: { target: [-27, 2, 0], r: 26, theta: 1.57, phi: 1.42 },
-      },
-    ],
-  },
-
-  // Djenné : la ville et le monument (histoire) → on arrive sur la place →
-  // les trois tours → la façade des mihrabs → le flanc et ses torons →
-  // retour à la place, du côté du chantier annuel.
-  // Le repère local a la qibla vers +Z : θ 0 = face au pignon, θ ±π/2 = les
-  // flancs ; la place s'étend devant le pignon (z > 52).
+  // Djenné se visite à pied, d'un seul tenant : la place → l'escalier
+  // monumental → les tours → le flanc nord → le porche → la salle aux
+  // piliers → la cour. On ressort par une vue d'ensemble.
   djenne: {
     id: "djenne",
     stations: [
-      {
-        // Sept siècles d'histoire : le monument dans la ville, vu de la
-        // place — le bâti, le marché, l'étendue de banco autour.
-        poi: "histoire",
-        view: { target: [0, 10, 8], r: 86, rPortrait: 104, theta: 0.62, phi: 1.33 },
-      },
-      {
-        // La place : l'escalier monumental, ses bulbes, le portail et la
-        // façade qui se dresse au fond.
-        poi: "place",
-        view: { target: [0, 5.5, 44], r: 50, rPortrait: 70, theta: 0.06, phi: 1.44 },
-      },
-      {
-        // Les trois tours : les gradins, les torons, les œufs — de plain-pied
-        // avec la façade.
-        poi: "tours",
-        view: { target: [0, 18, 25], r: 62, rPortrait: 87, theta: 0.1, phi: 1.38 },
-      },
-      {
-        // Le mur de la qibla, de trois quarts : les saillies des trois
-        // mihrabs se lisent en profondeur.
-        poi: "qibla",
-        view: { target: [6, 10, 24], r: 55, rPortrait: 77, theta: -0.35, phi: 1.44 },
-      },
-      {
-        // Le flanc et ses torons : le mur dans la lumière, les faisceaux de
-        // palmier, les portes ogives, le fruit du banco.
-        poi: "torons",
-        view: { target: [26, 7, -2], r: 40, rPortrait: 56, theta: 1.42, phi: 1.47 },
-      },
-      {
-        // Retour à la place : le chantier annuel, la ville qui remonte
-        // l'enduit — le monument vivant, jamais fini.
-        poi: "crepissage",
-        view: { target: [0, 9, 26], r: 56, rPortrait: 78, theta: -0.55, phi: 1.34 },
-      },
+      { poi: "histoire", walk: { path: [[10.8, 121], [10.2, 108], [7, 93], [5, 78], [5, 66]], look: [0, 6, 26] } },
+      { poi: "place", walk: { path: [[5, 66], [1, 58], [0, 51], [0, 46]], look: [0, 6, 26] } },
+      { poi: "tours", walk: { path: [[0, 46], [0, 42], [0, 38.5], [3.5, 36]], look: [0, 11.5, 25] } },
+      { poi: "qibla", walk: { path: [[3.5, 36], [-2, 35], [-7, 32.5]], look: [-14, 6.5, 25.5] } },
+      { poi: "torons", walk: { path: [[-7, 32.5], [4, 34.5], [19, 34], [30, 31], [32.5, 26]], look: [26.5, 6.5, 19] } },
+      { poi: "murs", walk: { path: [[32.5, 26], [32.5, 18], [31.8, 12.6]], look: [26, 2.9, 12.2] } },
+      { poi: "piliers", walk: { path: [[31.8, 12.6], [28, 12.2], [24, 12.4], [20, 12.69], [8, 12.69], [0.4, 12.69]], look: [-0.6, 2.6, -6] } },
+      { poi: "cour", walk: { path: [[0.4, 12.69], [-0.4, 10], [-0.6, 4], [-0.85, -3], [-0.9, -9], [-3, -19]], look: [4, 5, -6] } },
+      { poi: "crepissage", walk: { path: [[-41, 57.3], [-28, 57.3], [-14, 57.3], [-9, 57.3]], look: [3, 6.5, 25] } },
     ],
   },
 };

@@ -1,14 +1,13 @@
 # NARRATION & VISITE GUIDÉE
 
 Document de référence pour l'audio du site (§7.4 du cahier des charges).
-Écrit après la mise en place du mode visite (Sankoré), pour que le contenu
+Écrit après la mise en place du mode visite, pour que le contenu
 sonore soit livré sans reprise de code.
 
 ## Principe
 
 - **Une seule narration par fiche POI**, réutilisée par la visite guidée :
-  la station 3 de la visite *est* la fiche « Trois mosquées, seize
-  mausolées ». Même texte, même source, même statut (fait / tradition).
+  la station 3 de la visite *est* la fiche « Les trois tours ». Même texte, même source, même statut (fait / tradition).
   La visite n'ajoute aucun contenu : elle **cadre** et **enchaîne**.
 - **Trois sources, dans cet ordre** :
   1. **fichier enregistré** (`Poi.narration.src`) — production, voix humaine ;
@@ -24,7 +23,7 @@ sonore soit livré sans reprise de code.
 ## Règles d'interface
 
 - **Pas de lecture automatique** : la visite démarre sur un geste (bouton
-  `Visite` du dock) ou sur un lien qui la demande explicitement
+  « Commencer la visite ») ou sur un lien qui la demande explicitement
   (`?tour=1`). L'entrée normale du site est silencieuse.
 - **Pas de musique** dans la mosquée : voix + ambiance de la scène seulement.
 - **Non bloquant** : mini-lecteur au-dessus de la scène ; on peut continuer à
@@ -46,7 +45,7 @@ sonore soit livré sans reprise de code.
 ```ts
 // src/content/types.ts
 interface Narration {
-  src?: { fr?: string; en?: string };   // ex. "assets/tombouctou/audio/minaret-fr.mp3"
+  src?: { fr?: string; en?: string };   // ex. "assets/djenne/audio/tours-fr.mp3"
   script?: { fr: string; en: string };  // texte lu s'il diffère du texte court
   vtt?: { fr?: string; en?: string };   // sous-titres calés sur l'enregistrement
 }
@@ -66,40 +65,26 @@ Convention angulaire : `target` en mètres locaux (+X nord, −Z ouest) ;
 élévation polaire (petit = vue du dessus, 1,5 = rasante). Le `Viewer`
 applique la rotation qibla et la conversion portrait.
 
-## Parcours Sankoré (6 stations, ~2 min)
+## Parcours Djenné (9 stations, à pied)
 
-| # | Fiche | Intention de cadrage |
+| # | Fiche | Où l'on se tient |
 |---|---|---|
-| 1 | Les murs à pains de sucre | Arrivée par la rue ouest : la ville, l'enceinte, le minaret. |
-| 2 | Le minaret pyramidal | Face ouest, à hauteur de tour : socle, fruit, torons, pitons. |
-| 3 | Trois mosquées, seize mausolées | Le monument dans la ville, vu du sud (ensemble UNESCO). |
-| 4 | Une université de terre et d'encres | La cour : la salle et le minaret se répondent. |
-| 5 | La qibla de Sankoré | La façade de la salle côté cour : porche, contreforts, ligne de toit. |
-| 6 | Plâtre, pluie et communautés | Retour à la porte : l'entretien, la communauté qui revient. |
+| 1 | Sept siècles d'histoire | Au fond de la place, face au monument. |
+| 2 | La place et le marché | Au pied de l'escalier monumental. |
+| 3 | Les trois tours | Sur la terrasse, devant la façade. |
+| 4 | Le mur de la qibla | Contre les saillies à mihrab. |
+| 5 | Les torons | À l'angle nord, dans la lumière. |
+| 6 | Les murs de banco | Le long du flanc nord, le nez au mur. |
+| 7 | La forêt de piliers | Dans la salle (reconstitution). |
+| 8 | La cour | Au milieu de la cour. |
+| 9 | Le crépissage annuel | De retour sur la place. |
 
-La fiche « Les manuscrits qui ont fui » n'est pas dans le parcours (elle se
-lit sur place, marqueur POI) ; on peut l'ajouter en 7ᵉ station sans toucher
-au code.
+Une station à pied porte `walk: { path, look }` au lieu de `view` : le chemin
+suivi, puis le point regardé. Au casque, on ne marche pas à la place du
+visiteur : l'image fond au noir et il se retrouve à la station.
 
-## Parcours Djenné (6 stations, ~2 min)
-
-Repère local : la qibla est vers +Z, la place s'étend devant le pignon
-(z > 52) ; θ 0 = face au pignon, θ ±π/2 = les flancs.
-
-| # | Fiche | Intention de cadrage |
-|---|---|---|
-| 1 | Sept siècles d'histoire | Le monument dans la ville, de trois quarts depuis la place. |
-| 2 | La place et le marché | L'escalier monumental, ses bulbes, le portail, la façade au fond. |
-| 3 | Les trois tours | Les gradins, les torons, les œufs — de plain-pied avec la façade. |
-| 4 | Le mur de la qibla | Les trois saillies à mihrab lues en profondeur, de trois quarts. |
-| 5 | Les torons | Le flanc dans la lumière : faisceaux de palmier, portes ogives. |
-| 6 | Le crépissage annuel | Retour à la place : le chantier, la ville qui remonte l'enduit. |
-
-Restent hors parcours (lisibles au marqueur) : « Les murs de banco »,
-« La forêt de piliers » (l'intérieur, accès réservé) — et pour Sankoré,
-« Les manuscrits qui ont fui ». Un parcours se décrit dans
-`src/content/tours.ts` ; le bouton `Visite` du dock n'apparaît que pour les
-sites qui en ont un.
+Un parcours se décrit dans `src/content/tours.ts` ; le bouton « Commencer la
+visite » n'apparaît que pour les sites qui en ont un.
 
 ## Livraison de la voix (production)
 
@@ -109,8 +94,8 @@ Pour chaque fiche, et pour chaque langue :
   - principal : Opus 24 kbps (`*.opus` dans un conteneur Ogg/WebM) ;
   - repli : AAC-LC 48 kbps (`*.m4a`) ou MP3 48 kbps (`*.mp3`) — MP3 est le
     plus simple à tester, Opus le plus léger.
-- **Nommage** : `<poi>-<langue>.mp3` (ex. `minaret-fr.mp3`,
-  `qibla-en.mp3`), déposé dans `public/assets/tombouctou/audio/`.
+- **Nommage** : `<poi>-<langue>.mp3` (ex. `tours-fr.mp3`,
+  `qibla-en.mp3`), déposé dans `public/assets/djenne/audio/`.
 - **Durée cible** : 20–40 s par fiche (le texte court fait 40–80 mots).
 - **Sous-titres** : `*.vtt` même nom, une phrase par bloc, horodatage sur la
   voix réelle. Le lecteur les utilise s'ils sont présents ; sinon il découpe
@@ -119,26 +104,22 @@ Pour chaque fiche, et pour chaque langue :
 
 ```ts
 narration: {
-  src: { fr: "assets/tombouctou/audio/minaret-fr.mp3", en: "assets/tombouctou/audio/minaret-en.mp3" },
-  vtt: { fr: "assets/tombouctou/audio/minaret-fr.vtt", en: "assets/tombouctou/audio/minaret-en.vtt" },
+  src: { fr: "assets/djenne/audio/tours-fr.mp3", en: "assets/djenne/audio/tours-en.mp3" },
+  vtt: { fr: "assets/djenne/audio/tours-fr.vtt", en: "assets/djenne/audio/tours-en.vtt" },
 },
 ```
 
 - **Voix** : une seule voix FR pour tout le site (et une EN), débit posé,
   pas d'effet, pas de fond musical. Les noms propres à prononcer :
-  Sankoré (san-ko-RÉ), Tombouctou, Djenné (djé-NÉ), Djinguereber
-  (djin-gué-ré-BÈR), Sidi Yahia (si-di ya-YA), Ahmed Baba, Askia, Mansa
-  Musa, banco, torons, qibla (ki-BLA).
+  Djenné (djé-NÉ), Koi Konboro, banco, torons, qibla (ki-BLA).
 - **Crédit** : voix et enregistrement crédités au générique / mentions
   (voir `source` des fiches pour les textes).
 
 ## Vérifications faites
 
 - `npm run typecheck`, `npm run build` ✓.
-- Captures desktop et portrait des 6 stations, sur les deux parcours ;
-  trame de visite sans erreur console ; enchaînement automatique,
-  suivant/précédent, pause, échap (`node tools/tour-check.mjs`, ou
-  `SITE=djenne` pour Djenné).
+- Captures desktop et portrait des stations ; trame de visite sans erreur console ; enchaînement automatique,
+  suivant/précédent, pause, échap (`node tools/tour-check.mjs`).
 - La narration de secours (sans voix système) déroule bien les sous-titres et
   n'avance pas trop vite : si `speechSynthesis` rend la main en moins de
   1,2 s, le minuteur silencieux prend le relais.

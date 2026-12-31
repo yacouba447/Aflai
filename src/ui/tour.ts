@@ -13,6 +13,8 @@ export interface TourHooks {
   onEnter: () => void;
   /** Sortie : on rend l'interface libre. */
   onExit: () => void;
+  /** Une station commence. */
+  onStation: (poi: string) => void;
   /** Dernière station terminée. */
   onFinish: () => void;
 }
@@ -72,6 +74,13 @@ export class Tour {
     this.go(Math.max(0, this.index - 1));
   }
 
+  /** Étape choisie sur le fil ou le plan. */
+  jump(i: number) {
+    if (!this.active) return;
+    clearTimeout(this.holdTimer);
+    this.go(i);
+  }
+
   toggle() {
     if (this.active) this.narrator.toggle();
   }
@@ -104,11 +113,13 @@ export class Tour {
       return;
     }
     this.index = i;
+    this.hooks.onStation(poi.id);
     const lang = this.hooks.getLang();
     const s = this.hooks.getStrings();
     const total = this.def.stations.length;
 
-    this.viewer.flyToLocal(station.view);
+    if (station.walk) this.viewer.walkAlong(station.walk.path, station.walk.look);
+    else if (station.view) this.viewer.flyToLocal(station.view);
     this.player.show(
       {
         kicker: `${s.tour.kicker} · ${i + 1}/${total}`,
@@ -119,7 +130,7 @@ export class Tour {
         next: s.player.next,
         close: s.player.close,
       },
-      { prev: i > 0, next: i < total - 1 }
+      { prev: i > 0, next: i < total - 1, index: i }
     );
     this.player.setCaption("");
     this.narrator.play({

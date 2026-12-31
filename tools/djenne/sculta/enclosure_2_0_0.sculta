@@ -1,0 +1,9 @@
+# Fichier généré par tools/djenne/build.mjs : modifier plan.ts ou parts.mjs, pas ce script.
+def col(r, h, c) = revolve([(0,0),(r*1.12,0),(r*1.03,h*0.25),(r*0.9,h),(r*0.86,h+c*0.2),(r*0.66,h+c*0.55),(r*0.36,h+c*0.84),(r*0.12,h+c*0.97),(0,h+c)], segs=16)
+def bulb(r, h) = revolve([(0,0),(r*1.15,0),(r*1.05,h*0.3),(r*0.88,h*0.6),(r*0.62,h*0.82),(r*0.3,h*0.96),(0,h)], segs=18)
+def spindle(r, h) = revolve([(0,0),(r,0),(r*0.9,h*0.2),(r*0.66,h*0.5),(r*0.42,h*0.76),(r*0.2,h*0.94),(0,h)], segs=20)
+def ogive(w, h, t) = extrude2d([(-w/2,-0.02),(w/2,-0.02),(w/2,h*0.62),(w*0.42,h*0.76),(w*0.24,h*0.9),(0,h),(-w*0.24,h*0.9),(-w*0.42,h*0.76),(-w/2,h*0.62)], -t, t, plane="xz")
+def slot(w, h, t) = box(w, 2*t, h, z0=0)
+_s0 = loft([(-3.3,[(29.093,14.318),(27.52,28.126),(26.775,28.041),(28.348,14.234)]),(1.05,[(28.795,14.284),(27.222,28.092),(26.775,28.041),(28.348,14.234)])])
+_s1 = bulb(0.6, 5.3) | move(28.89,14.194,-3.3)
+enclosure_2_0_0 = _s0 | add(_s1) | remesh(voxel_size=0.14) | deform("noise", amount=0.07, scale=0.55, octaves=3, seed=51) | decimate(ratio=0.14) | bisect(normal=(-0.113148,0.993578,0), offset=23.8311) | smooth(50)

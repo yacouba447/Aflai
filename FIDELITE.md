@@ -1,8 +1,9 @@
-# FIDÉLITÉ DOCUMENTAIRE — Grande Mosquée de Djenné (LOD0)
+# FIDÉLITÉ DOCUMENTAIRE — Grande Mosquée de Djenné
 
 **Règle de construction : tout élément visible dans la scène 3D est attesté par au
-moins une photographie du corpus de référence.** Ce que les photos ne montrent pas
-n'est pas modélisé. Les éléments inventés détectés lors de l'audit ont été retirés
+moins une photographie du corpus de référence ou par le relevé
+photogrammétrique.** Ce que ni l'un ni l'autre ne montre n'est pas modélisé, ou
+figure au § « Parts estimées ». Les éléments inventés détectés lors de l'audit ont été retirés
 (voir § Retraits).
 
 - Corpus : 52 photographies, inspectées une à une.
@@ -10,6 +11,69 @@ n'est pas modélisé. Les éléments inventés détectés lors de l'audit ont é
   contradictions sont listées au § Prudences.
 - Orientation réelle : pignon qibla vers l'ENE (azimut ~71°), place devant ce pignon
   (confirmée par la vue aérienne © George Steinmetz 2018, référence documentaire).
+
+## Refonte sur le relevé (31/12/2026) — état actuel du modèle
+
+Le modèle a été **entièrement refait**. Le plan est tracé sur la vue en plan du
+scan (`djenne_mosque_Filled`, `djenne_mosque_xrayblack00`, 0,0912 m par pixel)
+et superposé au scan pour contrôle. **Là où cette section contredit les
+suivantes, c'est elle qui fait foi** ; les sections plus anciennes sont gardées
+comme journal des décisions. Fabrication : `tools/djenne/README.md`.
+
+| Élément | Modèle précédent | Modèle actuel (mesuré sur le scan) |
+|---|---|---|
+| Salle de prière | 56 × 42 m, rectangle | **53,3 m (qibla) / 50,0 m (cour) × ~28,5 m**, trapèze |
+| Cour | 48 × 22 m, sol à −1,4 m | **~47,5 × 21 m**, en biais, **de plain-pied** (aucune marche visible sur le scan ni sur les photos) |
+| Galeries autour de la cour | un mur haut | **trois galeries couvertes** ; fermées à la visite, intérieur non documenté |
+| Piliers | absents | **90 piliers, 9 rangées de 10**, positions relevées une à une |
+| Façade qibla | contreforts tous les 3,4 m | **22 colonnes engagées** aux positions relevées, 3 tours en saillie |
+| Accès à la terrasse | un escalier | **six escaliers** relevés, l'escalier est restant l'accès principal |
+| « Escalier de bois » de la cour | descente de la terrasse dans la cour | relu comme un **escalier de toiture** des galeries (`33179580…`) : retiré du parcours |
+
+### Parts estimées (ni photo ni relevé ne donnent la cote)
+
+- **Hauteur des ogives intérieures et du plafond** (8,7 m) : estimée d'après
+  `1c6016dc…` et `1cfd6bf5…`, à l'échelle des piliers relevés.
+- **Hauteurs extérieures** : salle 9,4 m, tour centrale 13 m hors fuseau, tours
+  latérales 11,8 m — proportions des photos, pas un relevé d'altitude.
+- **Évents de toiture** : 100, en grille régulière ; ce n'est pas un comptage.
+- **Nattes** : attestées par `1c6016dc…` ; leur disposition est indicative.
+- **Matière du banco** : texture calculée, aucune photo du monument n'y figure.
+  Fissures, paille et traces de mains sont vraisemblables, pas relevées.
+- **Murs de la salle** : clairs jusqu'à l'imposte, ocre au-dessus, d'après
+  `1c6016dc…` ; la hauteur exacte du badigeon est estimée.
+- **Portail, vantaux et panneaux d'information** : présents dans l'ancien
+  modèle, **pas encore refaits** dans celui-ci.
+
+### La ville et le marché : une restitution
+
+Seule la mosquée est tracée sur le relevé. **Tout ce qui l'entoure est
+restitué**, d'après les vues aériennes et de rue du corpus (lignes 12 et 13 du
+tableau ci-dessous) :
+
+- **Maisons** (817) : le type est attesté (toits plats, parapets, gouttières,
+  quelques façades à pilastres), pas l'emplacement ni la forme de chacune. Les
+  rues ne sont pas celles de Djenné.
+- **Place et marché** : place dégagée à l'est, étals bâchés et nattes attestés ;
+  leur nombre et leur disposition sont indicatifs. Le marché est toujours
+  dressé, alors qu'il se tient surtout le lundi.
+- **Personne n'est représenté** : ni passants, ni marchands, ni fidèles. Les
+  étals sont donc dressés mais déserts, ce qui n'arrive pas dans la réalité.
+- **Denrées et objets** (sacs, paniers, calebasses, étoffes, bidons) :
+  génériques, sans relevé.
+- **Arbres, oiseaux, nuages** : vraisemblables, non relevés.
+- **Sons** : synthétisés (vent, oiseaux, pas), pas enregistrés sur place.
+- **Nuit** : plus claire qu'en réalité, pour rester lisible.
+
+Le **plan de navigation** montre donc la mosquée telle que relevée, dans une
+ville restituée : il ne sert pas à se repérer dans la vraie Djenné.
+
+### Intérieur
+
+La salle est désormais visitable. Son accès réel est réservé aux musulmans : la
+fiche « La forêt de piliers » le dit, et précise qu'il s'agit d'une
+reconstitution. Les photographies d'intérieur ont servi de référence de travail
+et ne sont pas embarquées.
 
 ## Éléments modélisés → photos d'attestation
 
@@ -102,163 +166,6 @@ Corrections apportées grâce à ce relevé :
 - Azimut exact de la qibla (~71° calculé) ; dates Koi Konboro / achèvement ~1907 ;
   fiche UNESCO 116 (1988) ; nombre de ventilations de la terrasse (grille
   régulière approximative, pas un comptage) ; hauteur réelle des tours.
-
----
-
-# FIDÉLITÉ DOCUMENTAIRE — Grande Mosquée de Sankoré (Tombouctou)
-
-- **Corpus limité, fidélité proportionnée.** Contrairement à Djenné (52 photos +
-  relevé photogrammétrique), le dossier Tombouctou (`/home/yacouba/diraa-inc/
-  Toumbouctou/`, ~25 vignettes web, copie interne dans
-  `public/assets/tombouctou/`) apporte **une vue aérienne riche, deux vues de
-  rue exploitables, quelques gros plans du minaret et de la cour** — et rien
-  pour les faces arrière, l'intérieur et la moitié ouest. La règle reste « tout
-  élément visible est attesté par au moins une photo », avec un niveau de
-  détail proportionné aux angles disponibles.
-
-## Reconstruction guidée par la planche de référence du client (22/10/2026)
-
-La disposition v1 (déduite des photos seules) a été jugée « très loin de la
-réalité » par le client, qui a fourni sa **planche de référence** :
-(vue satellite + plan + reconstitution 3D). La scène `sankore.ts` a été
-**réécrite à partir de cette planche**, qui fait foi ; le corpus photo sert
-désormais pour les détails de surface, plus pour la disposition :
-
-- **Enceinte carrée ~56 × 56** (axes ±28), dalle affleurante 0,6 m.
-- **Grand minaret pyramidal au coin NORD-OUEST, collé au flanc OUEST de
-  la salle** : base large 22 (N-S) × 15 (E-O) en x 6..28 / z −39,3..−24,3.
-  Son flanc est est **encastré de 2,7 m dans la salle** (recouvrement : au
-  niveau du toit les deux masses se touchent encore) : **aucune face
-  double, aucun mur entre eux — les deux volumes communiquent** (demande
-  client). Son flanc nord affleure le mur d'enceinte, sa masse **déborde
-  de ~11 m hors enceinte à l'ouest** ; socle battu + **talus en pente
-  douce** (30×22 m au sol) sous le liseré : la masse est visiblement
-  posée depuis la rue, plus aucun effet de tour flottante. Le **mur
-  d'enceinte ouest s'arrête dans le minaret** (x 6,5) : c'est le minaret
-  qui ferme l'enceinte à cet endroit (demande client : « enlever le mur
-  de ce côté »).
-- **Salle de prière CONTINUE le long du mur NORD** (x 4..28 × z −27..27,
-  h 8,4), **agrandie à 24 m de profondeur** pour que son flanc ouest
-  coïncide exactement avec l'emprise du minaret (demande client) : un seul
-  volume, toit-terrasse unique avec rehausse périphérique continue —
-  **aucune séparation, aucun merlon sur le toit** ; son toit vient
-  buter dans la masse du minaret (aucun jeu visible en vue aérienne) ;
-  évents × 2 posés sur la dalle, fenêtres hautes face qibla (+Z).
-- **Entrée du hall praticable** : maisons-passage en saillie (montants
-  0,8 m, toit, grande ogive AJOURÉE côté cour) jusqu'au vantail sombre
-  sur la face de la salle — on entre en marchant (demande client).
-- **Entrée principale au SUD** : passage libre z ±3, portail à blocs,
-  **arche ogivale AJOURÉE sur les deux faces** (cadre traversant, plus de
-  plan plein « fermé »), tête pleine alignée sur les blocs,
-  contreforts-doigts, vantail clouté rabattu ; l'axe de la porte, la cour
-  et l'entrée du hall sont alignés (z 0).
-- **Ailes hautes CONTINUES** à la hauteur et aux proportions de la salle
-  (h 8,4, un volume par aile, dalle unique + rehausse périphérique,
-  évents, portes ogivales côté cour) le long des flancs SUD (deux
-  tronçons séparés par le passage de la porte) et EST — l'aile est vient
-  buter sur la salle à son nouveau flanc (x 4) : **plus de « petites
-  chambres »**, tout le bâti fait corps avec la salle (demande client).
-- **Cour centrale entièrement ouverte** (terre battue), **sans arbres**
-  (demande client : la salle occupe l'emprise).
-- **Poutres de palmier (torons)** : faisceaux réguliers qui **traversent les
-  murs et ressortent en pointes** — quatre faces du minaret (rangées tous
-  1,0 m, pointes tous ~1,25 m, longueur ~1,15 m) et rangées sous la crête
-  des murs d'enceinte (une pointe tous ~1,9 m, longueur 1,1 m) et sur les
-  faces cour de la salle et des ailes. Géométrie proprement effilée
-  (`CylinderGeometry` 0,05→0,14), distincte de celle de Djenné qui reste
-  inchangée. Attestation : planche (« poutres en bois apparentes ») +
-  photos `rue-nord`, `cour-mahdar`, `tombouctou`.
-- **Contreforts extérieurs** sur l'enceinte : pilastres réguliers tous
-  ~4,2 m, saillie 0,25 m, tête ronde dépassant la crête — planche
-  (« contreforts sur les murs et le minaret »), reconstitution 3D de la
-  planche et photo `rue-nord`. Les torons évitent ces pilastres ; le flanc
-  ouest ne porte plus que le tronçon sud (x −28..6,5), le reste étant
-  remplacé par la masse du minaret.
-- **Ville de Tombouctou** : le générateur de ville est **paramétré**
-  (`buildCity("tombouctou")`) ; Djenné conserve le style par défaut,
-  inchangé. Bâti de Tombouctou : volumes **rectangulaires à toit plat**,
-  **majoritairement R+1** (deux niveaux, bandeau de plancher), **banco ocre
-  ou pierre gréseuse** (moellons à joints clairs, texture dédiée), parapet
-  plein **sans merlons**, petites fenêtres, poutres de palmier, **pas de
-  silos de chaume ni de façades à tourelles** (bâti djennéen). Le bâti est
-  resserré (rues ~2,4 m) et vient **au ras de l'enceinte** comme sur la vue
-  satellite de la planche. Attestation : planche (satellite), photos
-  `cour-mahdar` (maisons de pierre R+1 à l'arrière-plan), `minaret-rue`.
-
-**Éléments retirés** du modèle antérieur faute d'attestation dans la planche :
-arcades/lèvre d'enduit lisse intérieur, mur intérieur à contreforts continu,
-muret + escalier à parapet, panneau d'information bleu, abreuvoir à
-bourrelets, grillage de passage, arbres de cour, merlons segmentant le toit
-du hall, plans pleins d'ogive (remplacés par des cadres traversants), portes
-de salles remplacées par les deux entrées praticables, bandes d'annexes
-basses (remplacées par les ailes hautes), bâti djennéen du pourtour.
-**Ajoutés** : évents de toit, ogives ajourées, porche du hall,
-socle+talus+liseré du minaret, torons traversants sur le minaret et les murs,
-contreforts extérieurs de l'enceinte, ville de Tombouctou paramétrée.
-
-Limites assumées : la planche fixe la disposition mais pas les hauteurs
-précises (minaret ~16 m de fût + couronne, hall/ailes 8,4 m — cohérence
-photographique et demande client de proportions identiques). La planche
-montre des annexes basses le long des flancs ; le client a demandé
-qu'elles fassent partie de la salle aux mêmes proportions : elles sont
-donc modélisées en ailes hautes. Faces arrière/intérieur toujours non
-modélisées.
-
-## Identification
-
-- Toutes les photos du corpus montrent la **Grande Mosquée de Sankoré**
-  (minaret pyramidal à couronnement de dômes ronds, murs à contreforts
-  « pains de sucre », merlons coniques) — pas la Sidi Yahia, pas Djinguereber.
-- Fiche UNESCO : **Tombouctou (n° 119, 1988)** — Sankoré, Djinguereber, Sidi
-  Yahia + 16 mausolées.
-- Coordonnées posées : 16.8097 N, −3.0069 E ; qibla calculée ~83° ENE
-  (needsVerification).
-
-## Éléments modélisés → photos d'attestation
-
-| # | Élément | Photos (copie interne) |
-|---|---|---|
-| 1 | Minaret : grande masse tronquée à cassure unique (~62–73 % de la hauteur), BASE LARGE 22×15 au coin NORD-OUEST, **encastrée dans le flanc ouest de la salle (aucun mur entre eux)**, débordant ~11 m hors enceinte (socle + talus + liseré au sol), sommet tronqué ~6,5×5 à bourrelet, couronne de 3 bulbes pointus ENRACINÉS + aiguille | planche de référence (gouverne) + `tombouctou`, `unesco`, `screen-1` |
-| 2 | Poutres de palmier (torons) traversant les murs et ressortant en POINTES : faisceaux réguliers sur les quatre faces du minaret + rangées sous la crête des murs d'enceinte (une pointe tous ~1,9 m) et sur les faces cour de la salle et des ailes | planche (« poutres en bois apparentes ») + `rue-nord`, `cour-mahdar`, `tombouctou`, `unesco` |
-| 3 | Merlons pointus aux angles des deux retraits, fenêtres sombres éparpillées, porte/niche ogivales AJOURÉES en pied | planche + `tombouctou`, `screen-1`, `unesco` |
-| 4 | Salle de prière CONTINUE le long du mur NORD (24×54, h 8,4), agrandie pour coïncider avec l'emprise du minaret : un seul toit-terrasse à rehausse continue (sans merlons, sans séparation), 2 évents posés sur la dalle, fenêtres hautes face qibla | planche + `aerienne`, `tombouctou` |
-| 4b | Entrée du hall praticable : maisons-passage en saillie (montants 0,8, toit) + grande ogive AJOURÉE côté cour + vantail sombre sur la face de la salle | planche (composition) + demande client ; pas de photo d'un porche de salle dans le corpus |
-| 5 | Enceinte CARRÉE ~56×56 : crête à merlons coniques + bourrelets de banco (« pains de sucre »), cornes d'angle, **contreforts extérieurs réguliers** (pilastres à tête ronde tous ~4,2 m) et rangée de torons sous la crête | planche (« contreforts sur les murs ») + `rue-nord` (979d), `cour-mahdar` |
-| 6 | Portail d'entrée au SUD : blocs à fruit de part et d'autre du passage, ARCHE OGIVALE AJOURÉE traversant le mur (deux faces), tête pleine alignée sur les blocs, 4 contreforts-doigts à pointe, merlons, vantail clouté rabattu ouvert | planche + `rue-nord` |
-| 7 | Ailes HAUTES continues (h 8,4, proportions de la salle) le long des flancs SUD (deux tronçons autour du passage) et EST (butant sur la salle) : un volume par aile, dalle + rehausse continue, évents, portes ogivales côté cour | planche (emprises) + demande client (hauteurs/proportions) |
-| 8 | Cour centrale ouverte (terre battue affleurante 0,6 m), sans arbres | planche (vue 3D) + demande client |
-| 9 | Ville de Tombouctou alentour : maisons RECTANGULAIRES à toit plat, majoritairement R+1, en banco ocre ou en pierre gréseuse (moellons à joints clairs), parapet plein sans merlons, poutres et petites fenêtres ; pas de silos de chaume ni de façades à tourelles | planche (vue satellite : bâti au ras de l'enceinte) + `cour-mahdar` (maisons de pierre R+1 à l'arrière-plan), `minaret-rue` |
-
-⚠ identification : la photo AFP « mausolées » (taxée `mur-rue.jpg`) montre une
-tour à **œuf unique** et merlons quadrangulaires — vraisemblablement
-**Djinguereber ou Sidi Yahia**, pas Sankoré : retirée des attestations du
-minaret, laissée pour les murs génériques.
-
-## Hypothèses à confirmer sur plans (aucune photo ne les montre)
-
-- **Structure intérieure** de la salle (rangées de piliers, sahn réel) : non
-  modélisée — le vantail sombre rend la profondeur, les volumes restent
-  extérieurs ; l'entrée à pied s'arrête sous le porche (demande client :
-  « entre en marchant possible » s'applique à la traversée de l'enceinte
-  et à l'approche de la salle).
-- **Portail du hall (porche)** : la planche n'a pas de plan du porche de
-  salle ; la saillie de mt 4,6 (profondeur), montants 0,8 et ogive large
-  suit la composition de la même maison-passage du portail sud.
-  needsVerification (profondeur/proportions exactes du porche).
-- **Portail sud** : la planche montre l'entrée percée avec vantail clouté ;
-  la scène l'ouvre rabattu contre le montant ; l'arche ajourée laisse
-  voir la cour depuis la rue. needsVerification (sens d'ouverture réel).
-- **Faces arrière et intérieur** : non modélisées au-delà des volumes — aucune
-  photo ni plan d'intérieur dans la planche et le corpus ; les détails
-  (salle intérieure, bâtiments adjacents hors enceinte) resteront
-  volontairement hors scène tant qu'ils ne sont pas documentés.
-
-## Contraintes des images POI
-
-Les photos embarquées dans les fiches (`assets/tombouctou/*.jpg`) sont des
-vignettes web de travail — **à remplacer avant publication** par des images de
- crédit convenable (UNESCO/Wikimedia/photos libres), comme pour le lot
- Djenephotos.
 
 ## Narration (ajouté le 24/10/2026)
 

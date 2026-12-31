@@ -55,8 +55,6 @@ export class Sheet {
     setTimeout(() => { if (!this.open) this.el.hidden = true; }, 400);
   }
 
-  isOpen() { return this.open; }
-
   rerender(lang: Lang, strings: UIStrings) {
     if (this.current) {
       this.lang = lang;

@@ -22,8 +22,7 @@ Avant d'envoyer une image, tu dois pouvoir répondre « oui » à ces questions 
 Si une seule réponse est « non », n'envoie pas l'image : ouvre plutôt une
 issue pour poser la question.
 
-> Les mosquées de Djenné et de Sankoré sont des lieux de culte **en
-> activité**. Demande l'accord du gardien ou du responsable du site quand
+> La Grande Mosquée de Djenné est un lieu de culte **en activité**. Demande l'accord du gardien ou du responsable du site quand
 > c'est possible, et ne photographie pas les personnes en prière.
 
 ## 2. Ce qui est vraiment utile

@@ -15,7 +15,7 @@ export const djenne: SiteData = {
   pois: [
     {
       id: "tours",
-      anchor: [0, 26, 28],
+      anchor: [0, 16.5, 25],
       kinds: ["fact", "tradition"],
       title: {
         fr: "Les trois tours",
@@ -37,7 +37,7 @@ export const djenne: SiteData = {
     },
     {
       id: "torons",
-      anchor: [-22, 5.5, 28],
+      anchor: [-21, 6, 23.6],
       kinds: ["fact"],
       title: {
         fr: "Les torons",
@@ -54,7 +54,7 @@ export const djenne: SiteData = {
     },
     {
       id: "qibla",
-      anchor: [15, 8, 28],
+      anchor: [14.4, 7, 26.2],
       kinds: ["fact"],
       title: {
         fr: "Le mur de la qibla",
@@ -72,7 +72,7 @@ export const djenne: SiteData = {
     },
     {
       id: "place",
-      anchor: [0, 3, 62],
+      anchor: [0, 0.5, 47],
       kinds: ["fact"],
       title: {
         fr: "La place et le marché",
@@ -89,7 +89,7 @@ export const djenne: SiteData = {
     },
     {
       id: "crepissage",
-      anchor: [-15, 14, 28],
+      anchor: [-14, 10.5, 26],
       kinds: ["fact"],
       title: {
         fr: "Le crépissage annuel",
@@ -107,7 +107,7 @@ export const djenne: SiteData = {
     },
     {
       id: "murs",
-      anchor: [0, 6, -24],
+      anchor: [27.2, 5, 18],
       kinds: ["fact"],
       title: {
         fr: "Les murs de banco",
@@ -125,25 +125,40 @@ export const djenne: SiteData = {
     },
     {
       id: "piliers",
-      anchor: [30, 4, 0],
+      anchor: [28.2, 3, 12.2],
       kinds: ["fact"],
       title: {
         fr: "La forêt de piliers",
         en: "The forest of pillars",
       },
       short: {
-        fr: "À l'intérieur, une forêt de piliers de terre porte la toiture en terrasses voûtées ; des ouvertures percées dans les murs laissent tomber des rais de lumière. L'accès est réservé aux musulmans — ici, la visite s'arrête au seuil, et le respect fait partie du voyage.",
-        en: "Inside, a forest of earthen pillars carries a roof of vaulted terraces; openings pierced in the walls let shafts of light fall. Access is reserved for Muslims — here the visit stops at the threshold, and respect is part of the journey.",
+        fr: "Quatre-vingt-dix piliers de terre, en neuf rangées de dix, portent la toiture. De hautes ogives les relient et ouvrent de longues enfilades ; de petits évents percés dans le toit laissent entrer l'air et le jour. L'accès au lieu est réservé aux musulmans : cette reconstitution, tracée sur un relevé 3D, le donne à voir de loin, avec respect.",
+        en: "Ninety earthen pillars, in nine rows of ten, carry the roof. Tall pointed arches link them and open long vistas; small vents pierced in the roof let in air and daylight. Access to the place itself is reserved for Muslims: this reconstruction, traced from a 3D survey, shows it from afar, with respect.",
       },
       source: {
-        fr: "Témoignages et photographies d'intérieur ; nombre de piliers variable selon les sources.",
-        en: "Accounts and interior photographs; pillar count varies by source.",
+        fr: "Relevé photogrammétrique (coupe horizontale) pour le plan des piliers ; photographies d'intérieur pour les arcs et le plafond. Hauteurs des arcs estimées.",
+        en: "Photogrammetric survey (horizontal section) for the pillar plan; interior photographs for arches and ceiling. Arch heights estimated.",
+      },
+      needsVerification: true,
+    },
+    {
+      id: "cour",
+      anchor: [0, 3, -17],
+      kinds: ["fact"],
+      title: { fr: "La cour", en: "The courtyard" },
+      short: {
+        fr: "Derrière la salle s'ouvre une cour de terre battue, à ciel ouvert, d'environ 46 mètres sur 20. Des galeries la bordent sur trois côtés ; sur le quatrième, neuf baies en ogive donnent dans la salle, au droit des allées entre les piliers. Le plan n'est pas un rectangle parfait : les murs suivent le biais du terrain.",
+        en: "Behind the hall opens a courtyard of beaten earth, about 46 by 20 metres, under the open sky. Galleries line three sides; on the fourth, nine pointed openings lead into the hall, in line with the aisles between the pillars. The plan is not a perfect rectangle: the walls follow the skew of the site.",
+      },
+      source: {
+        fr: "Relevé photogrammétrique (vue en plan) ; dimensions mesurées sur le relevé. Nombre exact de baies à confirmer.",
+        en: "Photogrammetric survey (plan view); dimensions measured on the survey. Exact number of openings to be confirmed.",
       },
       needsVerification: true,
     },
     {
       id: "histoire",
-      anchor: [40, 6, 54],
+      anchor: [30, 4, 42],
       kinds: ["fact"],
       title: {
         fr: "Sept siècles d'histoire",

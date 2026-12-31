@@ -14,7 +14,6 @@ body:
       label: Monument
       options:
         - Grande Mosquée de Djenné
-        - Grande Mosquée de Sankoré (Tombouctou)
         - Autre monument (préciser ci-dessous)
     validations:
       required: true

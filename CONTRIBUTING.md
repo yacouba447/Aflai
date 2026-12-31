@@ -1,8 +1,8 @@
 # Contribuer à Aflai
 
 Aflai est une visite 3D du patrimoine malien qui tourne dans un navigateur,
-sans installation : la Grande Mosquée de Djenné et la Grande Mosquée de
-Sankoré à Tombouctou, à toute heure du jour. Le projet est open source et
+sans installation, et dans un casque VR : la Grande Mosquée de Djenné, à toute
+heure du jour. Le projet est open source et
 pensé pour les connexions faibles.
 
 Trois choses font sa valeur, et tout ce qui suit en découle : **la fidélité
@@ -58,8 +58,8 @@ consommer un forfait. Les budgets sont des engagements, pas des souhaits :
 
 | Élément | Budget |
 |---|---|
-| JavaScript compressé (gzip) | **< 200 Ko** (≈ 177 Ko aujourd'hui) |
-| Un site en LOD0 | **< 5 Mo** |
+| JavaScript compressé (gzip) | **< 200 Ko** (≈ 199 Ko aujourd'hui : il reste ~1 Ko) |
+| Un site en LOD0 | **< 5 Mo** (Djenné : ≈ 4,9 Mo, modèle et textures compris) |
 | Une visite guidée complète | **< 30 Mo** (0 octet d'audio aujourd'hui) |
 | Une image de fiche | ≤ 300 Ko, 1600 px de large |
 | Un clip de narration | 20–40 s, ≤ 200 Ko |
@@ -72,9 +72,11 @@ procédurales, pas de post-traitement) est en [§6.1](#61-poids-et-performance).
 
 - **Pas de musique** dans la mosquée, **pas de lecture automatique** : le son
   part d'un geste, et la visite est silencieuse par défaut.
-- **L'accès est un sujet** : à Djenné, l'intérieur est réservé aux musulmans ;
-  l'application s'arrête au seuil et le dit. Ne « visite » pas ce que les
-  habitants ne montrent pas.
+- **L'accès est un sujet** : à Djenné, l'intérieur est réservé aux musulmans.
+  La salle y est montrée comme une **reconstitution** tracée sur le relevé 3D,
+  et la fiche le dit. Un intérieur ne se modélise que s'il est documenté, avec
+  ses parts estimées listées dans `FIDELITE.md` ; on n'y met ni personne, ni
+  scène de prière. Ne « visite » pas ce que les habitants ne montrent pas.
 - **Les personnes** : pas de portrait identifiable sans accord écrit. Pas de
   photo de drone sans autorisation. Pas de commentaire qui juge une
   croyance ou une communauté.
@@ -162,6 +164,8 @@ npm run dev -- --port 5174
 | `node tools/shot.mjs <url> <sortie.png>` | capture headless (diagnostic de rendu) |
 | `node tools/tour-check.mjs` | test fonctionnel de la visite guidée |
 | `SITE=djenne node tools/tour-check.mjs` | idem pour Djenné |
+| `npm run djenne` | refabrique le modèle de Djenné ([détail](./tools/djenne/README.md)) |
+| `npm run djenne:check` | la visite à pied passe toutes les portes |
 
 Les outils de `tools/` ne sont pas livrés avec le site. Ils utilisent
 `puppeteer-core` et le Chrome du système : sur macOS, par exemple,
@@ -173,9 +177,11 @@ Les outils de `tools/` ne sont pas livrés avec le site. Ils utilisent
 npm run typecheck && npm run build
 ```
 
-Le build doit afficher une taille proche de **177 Ko gzip** pour le JS. Si
+Le build doit afficher une taille proche de **199 Ko gzip** (203 300 octets, plafond 204 800) pour le JS. Si
 elle bondit de plus de 10 %, c'est le signe d'une dépendance ou d'un asset en
-trop.
+trop. `vite.config.ts` vide, à la compilation, les shaders de three.js que le
+site n'emploie pas : si tu ajoutes un nouveau type de matériau, retire-le de
+cette liste et vérifie la **version compilée** (`npm run preview`).
 
 ---
 
@@ -192,24 +198,27 @@ src/
   content/           données pures — aucun import de three.js ici
     types.ts         SiteData, Poi, Narration
     sites.ts         registre des sites visitables
-    djenne.ts        fiches de Djenné (8 points d'intérêt)
-    tombouctou.ts    fiches de Sankoré (7 points d'intérêt)
+    djenne.ts        fiches de Djenné (9 points d'intérêt)
     tours.ts         parcours guidés : stations et cadrages
   scene/             géométrie et rendu
     siteBundle.ts    assemblage par site (scène, marche, orbite, aérien)
-    mosque.ts        Djenné, entièrement procédural
-    sankore.ts       Sankoré, entièrement procédural
-    city.ts          ville, sol, marché, végétation
+    djenne/          Djenné : plan relevé, matière (material.ts, skins.ts,
+                     ground.ts), torons, marche, et la ville : town-plan.ts
+                     (parcelles), town.ts, market.ts, life.ts (arbres,
+                     oiseaux, poussière), clouds.ts
     sky.ts           soleil et lune réels (SunCalc)
-    textures.ts      textures procédurales dessinées en canvas
-    viewer.ts        caméra, modes, vols, liens profonds
-    walk.ts          marche à pied, collisions, hauteur du sol
+    viewer.ts        caméra, modes, vols, liens profonds, rendu des couleurs
+    vr.ts            visite au casque : déplacement, mains, carnet
+    device.ts        casque autonome ? le décor est alors plus léger
+    walk.ts          marche à pied, collisions, itinéraires, hauteur du sol
   ui/                DOM natif, pas de framework
     sheet.ts         fiche POI (trois hauteurs)
-    player.ts        mini-lecteur de narration
+    plan.ts          plan vivant : rondelle et grand plan
+    player.ts        fil du parcours : étapes, lecteur, sous-titres
+    ambience.ts      sons d'ambiance, synthétisés (aucun fichier)
     tour.ts          conducteur de la visite
-    timebar.ts       curseur d'heure et arc solaire
-  styles.css         palette banco, mise en page, états
+    timebar.ts       heure du jour : moments et rail solaire
+  styles.css         palette indigo, mise en page, états
 tools/               scripts de développement (non livrés)
 public/assets/       images des fiches — voir public/assets/CREDITS.md
 ```
@@ -224,7 +233,7 @@ Chaque site est construit dans un **repère local** :
 - les ancres des fiches (`Poi.anchor`), les vues de visite (`TourView`) et
   les obstacles de marche sont exprimés dans ce repère ;
 - le groupe est ensuite tourné de `180° − azimut qibla` et posé sur la carte
-  (`placeMosque`, `placeGroup`). **Ne mélange jamais local et monde** : pour
+  (`src/scene/viewer.ts`). **Ne mélange jamais local et monde** : pour
   cadrer une caméra, utilise `Viewer.flyToLocal`.
 
 Conventions angulaires : `theta` est l'azimut caméra (**0 = +Z**,
@@ -262,8 +271,11 @@ rasante). En portrait, chaque station peut fixer `rPortrait` pour reculer.
 - **Instanciation** pour tout ce qui se répète (torons, merlons, contreforts,
   maisons) : jamais une boucle de `Mesh` individuels pour des centaines
   d'objets.
-- **Textures procédurales** (`textures.ts`, canvas) plutôt que des JPEG :
-  elles pèsent quelques lignes de code et se tuilent sans couture.
+- **Textures calculées** (`djenne/skins.ts` à l'exécution, `textures.py` à la
+  fabrication) plutôt que des photos : aucun droit à établir, aucune couture.
+- **Au casque**, l'image est dessinée deux fois : après tout ajout au décor,
+  relance `node tools/vr-check.mjs` (et `QUEST=1` pour la version allégée).
+  Ce faux casque vérifie le code ; seul un vrai dit le confort et la fluidité.
 - Pas de post-traitement, pas de shadow map supplémentaire, pas d'ombres
   douces coûteuses : une seule lumière directionnelle + l'ambiance du ciel.
 - Pas d'animation de géométrie par frame ; les vols de caméra sont des
@@ -292,7 +304,7 @@ rasante). En portrait, chaque station peut fixer `rPortrait` pour reculer.
   l'oublier.
 - Les fiches (`short`, `long`, `source`) sont bilingues aussi.
 - Textes courts : **≤ 80 mots** par fiche ; ton concret, pas de superlatif.
-- On ne traduit pas les noms propres (Sankoré, Djenné, Djinguereber) ; on
+- On ne traduit pas les noms propres (Djenné, Koi Konboro) ; on
   suit le glossaire du [§7.4](#74-vocabulaire).
 
 ### 6.4 Audio
@@ -371,7 +383,6 @@ Une correction de texte sans source sera discutée, pas fusionnée.
 | **merlon** | élément de couronnement crénelé, ici souvent conique |
 | **barra** | œuf (d'autruche ou de plâtre) au sommet des tours de Djenné |
 | **crépissage** | chantier annuel de remise en enduit, avant les pluies |
-| **mahdar** | école coranique (à Sankoré, la cour du mahdar) |
 
 ---
 
@@ -456,7 +467,7 @@ Une branche par sujet, nommée `<type>/<sujet-court>` :
 feat/tour-djenne
 fix/lecteur-ios
 docs/guide-contributeurs
-content/sankore-sources
+content/djenne-sources
 assets/djenne-photos-2026
 ```
 
@@ -585,8 +596,8 @@ réponse, et n'hésite pas à relancer.
 
 ## English summary
 
-Aflai is an open-source 3D visit of Malian heritage (Djenné and Sankoré
-mosques) that runs in the browser on low bandwidth.
+Aflai is an open-source 3D visit of Malian heritage (the Great Mosque of
+Djenné) that runs in the browser on low bandwidth, and in VR headsets.
 
 **Three rules.** (1) *Never invent*: every shape and sentence needs a dated
 photo, survey or publication; documented facts and oral traditions are

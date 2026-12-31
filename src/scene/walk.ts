@@ -5,179 +5,181 @@
  * 1. un champ de hauteur groundY() — le piédroit suit toujours le sol réel
  *    (place, escalier monumental, terrasse, cuvette du sahn…), on ne
  *    peut jamais se retrouver sous le monument ou dans le rocher ;
- * 2. une liste de collisions (murs en boîtes AABB + cercles dynamiques)
- *    résolue axe par axe : on glisse le long d'un mur au lieu de le
+ * 2. une liste de collisions (murs en boîtes AABB ou en biais) résolue
+ *    axe par axe : on glisse le long d'un mur au lieu de le
  *    traverser.
  */
 
 export interface WallBox { x0: number; z0: number; x1: number; z1: number }
-export interface Obstacle { x: number; z: number; r: number }
+/** Mur en biais : segment épaissi de r (capsule). */
+export interface WallSeg {
+  ax: number; az: number; bx: number; bz: number; r: number;
+  /** Altitude du sommet : un muret se voit par-dessus. Défaut : sans fin. */
+  top?: number;
+}
 
 export interface WalkSpaceConfig {
   /** Murs en AABB (repère local du site). */
   walls: WallBox[];
+  /** Murs qui ne suivent pas les axes (optionnel). */
+  segs?: WallSeg[];
   /** Champ de hauteur du sol sous les pieds. */
   groundY: (lx: number, lz: number) => number;
   /** Rayon au-delà duquel la marche est bornée (plaine large = grand). */
   maxR: number;
-  /** Zones infranchissables par pente (optionnel : pentes du terrain). */
-  slopeLimit?: { maxSlope: number; sample: (lx: number, lz: number) => number };
 }
 
 export interface WalkSpace {
-  readonly obstacles: Obstacle[];
-  readonly walls: WallBox[];
-  readonly maxR: number;
   groundY(lx: number, lz: number): number;
   step(lx: number, lz: number, dx: number, dz: number): [number, number];
   unstick(lx: number, lz: number): [number, number];
-  /** Remise à zéro des obstacles dynamiques (au rebuild de scène). */
-  reset(): void;
+  /** Altitude de l'obstacle en ce point ; −Infinity si on peut s'y tenir. */
+  blockTop(lx: number, lz: number): number;
+  /** Itinéraire à pied qui contourne les murs, au plus près du but. */
+  route(from: [number, number], to: [number, number]): [number, number][];
 }
 
 const PERSON_R = 0.42;
 
 export function makeWalkSpace(cfg: WalkSpaceConfig): WalkSpace {
-  const obstacles: Obstacle[] = [];
-  let walls = cfg.walls;
+  const { walls } = cfg;
 
-  function hitsWall(lx: number, lz: number, r: number): boolean {
+  // Murs rangés par cases de 4 m : une ville entière compte des milliers de
+  // murs, un pas n'en regarde que quelques-uns.
+  const CELL = 4;
+  const grid = new Map<number, WallSeg[]>();
+  const key = (x: number, z: number) => Math.floor(x / CELL) * 8192 + Math.floor(z / CELL);
+  for (const s of cfg.segs ?? []) {
+    const m = s.r + PERSON_R;
+    for (let x = Math.floor((Math.min(s.ax, s.bx) - m) / CELL); x * CELL <= Math.max(s.ax, s.bx) + m; x++) {
+      for (let z = Math.floor((Math.min(s.az, s.bz) - m) / CELL); z * CELL <= Math.max(s.az, s.bz) + m; z++) {
+        const k = x * 8192 + z, list = grid.get(k);
+        if (list) list.push(s); else grid.set(k, [s]);
+      }
+    }
+  }
+
+  function blockTop(lx: number, lz: number): number {
+    const r = PERSON_R;
     for (const w of walls) {
       const cx = Math.max(w.x0, Math.min(lx, w.x1));
       const cz = Math.max(w.z0, Math.min(lz, w.z1));
       const dx = lx - cx, dz = lz - cz;
-      if (dx * dx + dz * dz < r * r) return true;
+      if (dx * dx + dz * dz < r * r) return Infinity;
     }
-    // bourrelet de la plateforme de la mosquée : le talus de 3 m ne se
-    // grimpe pas hors de l'escalier — sinon on « marche dans la mosquée »
-    // par le bord. Configuré par le site via un mur dédié, pas en dur ici.
-    for (const o of obstacles) {
-      const dx = lx - o.x, dz = lz - o.z;
-      const rr = r + o.r;
-      if (dx * dx + dz * dz < rr * rr) return true;
+    let top = -Infinity;
+    for (const s of grid.get(key(lx, lz)) ?? []) {
+      const ex = s.bx - s.ax, ez = s.bz - s.az;
+      const t = Math.max(0, Math.min(1, ((lx - s.ax) * ex + (lz - s.az) * ez) / (ex * ex + ez * ez || 1)));
+      const dx = lx - s.ax - ex * t, dz = lz - s.az - ez * t;
+      if (dx * dx + dz * dz < (r + s.r) ** 2) top = Math.max(top, s.top ?? Infinity);
     }
-    // pente infranchissable (falaises et collines trop raides)
-    if (cfg.slopeLimit) {
-      const h = cfg.slopeLimit.sample(lx, lz);
-      const gx = cfg.slopeLimit.sample(lx + 2, lz) - h;
-      const gz = cfg.slopeLimit.sample(lx, lz + 2) - h;
-      if (Math.hypot(gx, gz) / 2 > cfg.slopeLimit.maxSlope) return true;
+    return top;
+  }
+  const hitsWall = (lx: number, lz: number) => blockTop(lx, lz) > -Infinity;
+
+  /** Ligne droite praticable de a à b ? */
+  function clear(a: [number, number], b: [number, number]): boolean {
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.2);
+    for (let i = 1; i <= n; i++) if (hitsWall(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n)) return false;
+    return true;
+  }
+
+  /** A* sur une trame de 50 cm, puis redressement des zigzags. */
+  function route(from: [number, number], to: [number, number]): [number, number][] {
+    if (clear(from, to)) return [from, to];
+    const S = 0.5, N = 320, H = N / 2; // ±80 m autour du départ
+    const gi = Math.max(-H + 1, Math.min(H - 1, Math.round((to[0] - from[0]) / S)));
+    const gj = Math.max(-H + 1, Math.min(H - 1, Math.round((to[1] - from[1]) / S)));
+    const id = (i: number, j: number) => (i + H) * N + j + H;
+    const at = (c: number): [number, number] => [from[0] + (Math.floor(c / N) - H) * S, from[1] + ((c % N) - H) * S];
+    const cost = new Float32Array(N * N).fill(Infinity), back = new Int32Array(N * N).fill(-1);
+    const wall = new Int8Array(N * N), shut = new Uint8Array(N * N);
+    const far = (c: number) => Math.hypot(Math.floor(c / N) - H - gi, (c % N) - H - gj);
+    // file de priorité : tas binaire [priorité, case]
+    const heap: [number, number][] = [];
+    const push = (e: [number, number]) => {
+      let i = heap.push(e) - 1;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (heap[p][0] <= e[0]) break;
+        heap[i] = heap[p]; heap[p] = e; i = p;
+      }
+    };
+    const pop = () => {
+      const first = heap[0], e = heap.pop()!;
+      if (heap.length) {
+        let i = 0;
+        for (;;) {
+          let c = 2 * i + 1;
+          if (c >= heap.length) break;
+          if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++;
+          if (heap[c][0] >= e[0]) break;
+          heap[i] = heap[c]; i = c;
+        }
+        heap[i] = e;
+      }
+      return first[1];
+    };
+    const start = id(0, 0), goal = id(gi, gj);
+    let best = start;
+    cost[start] = 0;
+    push([far(start), start]);
+    while (heap.length) {
+      const c = pop();
+      if (shut[c]) continue;
+      shut[c] = 1;
+      if (far(c) < far(best)) best = c;
+      if (c === goal) break;
+      const i = Math.floor(c / N) - H, j = (c % N) - H;
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+        const a = i + di, b = j + dj;
+        if ((!di && !dj) || Math.abs(a) >= H || Math.abs(b) >= H) continue;
+        const n = id(a, b);
+        if (shut[n]) continue;
+        if (!wall[n]) wall[n] = hitsWall(...at(n)) ? 2 : 1;
+        if (wall[n] === 2) continue;
+        const g = cost[c] + (di && dj ? 1.4142 : 1);
+        if (g < cost[n]) { cost[n] = g; back[n] = c; push([g + far(n), n]); }
+      }
     }
-    return false;
+    const pts: [number, number][] = [];
+    for (let c = best; c >= 0; c = back[c]) pts.unshift(at(c));
+    if (best === goal && !hitsWall(...to)) pts[pts.length - 1] = to;
+    const out: [number, number][] = [from];
+    for (let i = 0; i < pts.length - 1;) {
+      let k = pts.length - 1;
+      while (k > i + 1 && !clear(out[out.length - 1], pts[k])) k = k - i > 24 ? k - 6 : k - 1;
+      out.push(pts[k]);
+      i = k;
+    }
+    return out;
   }
 
   return {
-    obstacles,
-    get walls() { return walls; },
-    set walls(w: WallBox[]) { walls = w; },
-    maxR: cfg.maxR,
     groundY: cfg.groundY,
+    blockTop,
+    route,
     step(lx, lz, dx, dz) {
       let nx = lx + dx;
-      if (hitsWall(nx, lz, PERSON_R)) nx = lx;
+      if (hitsWall(nx, lz)) nx = lx;
       let nz = lz + dz;
-      if (hitsWall(nx, nz, PERSON_R)) nz = lz;
+      if (hitsWall(nx, nz)) nz = lz;
       const q = Math.hypot(nx, nz);
       if (q > cfg.maxR) { nx *= cfg.maxR / q; nz *= cfg.maxR / q; }
       return [nx, nz];
     },
     /** Extrait un point coincé dans un mur (arraché par un lien profond). */
     unstick(lx, lz) {
-      if (!hitsWall(lx, lz, PERSON_R)) return [lx, lz];
+      if (!hitsWall(lx, lz)) return [lx, lz];
       for (let i = 0; i < 48; i++) {
         const a = (i / 48) * Math.PI * 2;
         for (const d of [0.8, 1.6, 2.6]) {
           const nx = lx + Math.cos(a) * d, nz = lz + Math.sin(a) * d;
-          if (!hitsWall(nx, nz, PERSON_R)) return [nx, nz];
+          if (!hitsWall(nx, nz)) return [nx, nz];
         }
       }
       return [0, cfg.maxR * 0.4]; // au pire : en retrait du centre
     },
-    reset() {
-      obstacles.length = 0;
-      walls = cfg.walls;
-    },
   };
 }
-
-// ─── Configuration « mosquée de Djenné » (repère local historique) ───
-
-const TX = 35.5; // enceinte, flancs
-const TZ = 50.5; // enceinte, faces qibla / arrière
-const GATE = 1.85; // demi-ouverture du portail principal (escalier monumental)
-
-// Enceinte : quatre murs, ouverture seulement côté place (+Z), au sommet
-// de l'escalier monumental — c'est là qu'est l'entrée principale.
-const mosqueWalls: WallBox[] = [
-  // mur qibla (+Z), coupé par le portail
-  { x0: -TX - 0.8, z0: TZ - 0.5, x1: -GATE, z1: TZ + 0.5 },
-  { x0: GATE, z0: TZ - 0.5, x1: TX + 0.8, z1: TZ + 0.5 },
-  // mur arrière (−Z) et flancs, pleins
-  { x0: -TX - 0.8, z0: -TZ - 0.5, x1: TX + 0.8, z1: -TZ + 0.5 },
-  { x0: -TX - 0.5, z0: -TZ - 0.8, x1: -TX + 0.5, z1: TZ + 0.8 },
-  { x0: TX - 0.5, z0: -TZ - 0.8, x1: TX + 0.5, z1: TZ + 0.8 },
-
-  // salle de prière + saillies des trois mihrabs + tours arrière + annexe
-  { x0: -29.3, z0: -22.3, x1: 29.3, z1: 22.3 },
-  { x0: -19.1, z0: 22.3, x1: -8.9, z1: 26.9 },
-  { x0: -6.5, z0: 22.3, x1: 6.5, z1: 29.0 },
-  { x0: 8.9, z0: 22.3, x1: 19.1, z1: 26.9 },
-  { x0: -18.2, z0: -26.8, x1: -9.8, z1: -20.0 },
-  { x0: 9.8, z0: -26.8, x1: 18.2, z1: -20.0 },
-  { x0: 26.3, z0: -41.0, x1: 35.6, z1: -35.0 },
-
-  // balustrades de l'escalier monumental (on reste dans le couloir monté)
-  { x0: 4.3, z0: 50.3, x1: 5.5, z1: 60.2 },
-  { x0: -5.5, z0: 50.3, x1: -4.3, z1: 60.2 },
-
-  // clôture du sahn — porte centrale côté terrasse (au droit de l'escalier de
-  // bois) ; les saillies des tours arrière ferment les extrémités du mur
-  { x0: -9.8, z0: -24.3, x1: -2.9, z1: -23.7 },
-  { x0: 2.9, z0: -24.3, x1: 9.8, z1: -23.7 },
-  { x0: -24.2, z0: -24.3, x1: -18.2, z1: -23.7 },
-  { x0: 18.2, z0: -24.3, x1: 24.2, z1: -23.7 },
-  { x0: -24.6, z0: -49.3, x1: 24.6, z1: -48.7 },
-  { x0: -24.6, z0: -49.3, x1: -23.8, z1: -23.7 },
-  { x0: 23.8, z0: -49.3, x1: 24.6, z1: -23.7 },
-
-  // talus de la plateforme (le « bourrelet » de l'ancienne version en dur)
-  { x0: -37.4, z0: -52.2, x1: -35.9, z1: 52.2 },
-  { x0: 35.9, z0: -52.2, x1: 37.4, z1: 52.2 },
-  { x0: -37.4, z0: -52.2, x1: 37.4, z1: -50.9 },
-  { x0: -37.4, z0: 50.9, x1: 37.4, z1: 52.2 },
-];
-
-/**
- * Hauteur du sol sous les pieds en (lx, lz). Toujours cohérente avec le
- * décor : −3 place, lissage 0→−3 sur l'escalier, 0 terrasse, −1,4 sahn.
- */
-function mosqueGroundY(lx: number, lz: number): number {
-  // couloir de descente de l'escalier de bois, du seuil de porte au sol du sahn
-  if (Math.abs(lx) < 2.9 && lz <= -23.2 && lz >= -25.2) {
-    return -1.4 * Math.min(1, (-23.2 - lz) / 2);
-  }
-  // cuvette du sahn
-  if (Math.abs(lx) < 24 && lz < -24 && lz > -49) return -1.4;
-  // escalier monumental : rampe continue entre place et portail
-  if (Math.abs(lx) < 4.3 && lz > 50.8 && lz < 59.8) {
-    return -3 + 3 * Math.min(1, Math.max(0, (59.8 - lz) / 9));
-  }
-  // table de la terrasse (intérieur de l'enceinte et bord pris sur la ville)
-  if (Math.abs(lx) < 36.4 && Math.abs(lz) < 51.2) return 0;
-  return -3;
-}
-
-/** Espace de marche de Djenné — instance partagée par buildMosque. */
-export const mosqueWalk = makeWalkSpace({
-  walls: mosqueWalls,
-  groundY: mosqueGroundY,
-  maxR: 235,
-});
-
-/** Compatibilité : la ville de Djenné pousse ses obstacles ici. */
-export const cityObstacles = mosqueWalk.obstacles;
-
-export const groundY = (lx: number, lz: number) => mosqueWalk.groundY(lx, lz);
-export const stepWalk = (lx: number, lz: number, dx: number, dz: number) =>
-  mosqueWalk.step(lx, lz, dx, dz);
-export const unstick = (lx: number, lz: number) => mosqueWalk.unstick(lx, lz);

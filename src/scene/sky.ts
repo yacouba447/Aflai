@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { Sky } from "three/examples/jsm/objects/Sky.js";
 import SunCalc from "suncalc";
+import { standalone } from "./device";
 
 /**
  * Ciel, soleil et lune réels pour les coordonnées du site courant (§7.2).
@@ -16,22 +17,29 @@ export interface SkyRig {
   /** hours : heure locale décimale, 5 → 24. */
   setTime(hours: number, date?: Date): void;
   /** Recalcule trajectoire solaire + brume pour un autre site. */
-  setSite(lat: number, lon: number, tzOffset: number, fogScale?: number): void;
+  setSite(lat: number, lon: number, tzOffset: number, fogScale?: number, shadowReach?: number, haze?: number): void;
   /** Redimensionne le dôme (doit rester sous le `far` de la caméra). */
   setDomeScale(scale: number): void;
   /** Centre de la scène éclairée (cible de la lumière directionnelle). */
   setTarget(target: [number, number, number]): void;
+  /** Zone couverte par les ombres : centre (monde) et demi-côté. */
+  setShadowFrame(x: number, z: number, reach: number): void;
   readonly sunDir: THREE.Vector3;
+  readonly sunColor: THREE.Color;
+  /** Teinte de la brume : le bas du ciel la rejoint. */
+  readonly haze: THREE.Color;
+  /** Intensité du soleil, nulle quand il est couché. */
+  readonly sunPower: number;
   readonly isNight: boolean;
   /** Exposition suggérée au renderer (0.85 jour, 1.3 nuit). */
   readonly exposure: number;
 }
 
 const DAY_SUN = new THREE.Color("#fff2dd");
-const DUSK_SUN = new THREE.Color("#ff8a4d");
+const DUSK_SUN = new THREE.Color("#ffa35c");
 const NIGHT_AMBIENT = new THREE.Color("#2a3550");
 const DAY_FOG = new THREE.Color("#d9c197");
-const DUSK_FOG = new THREE.Color("#c07a52");
+const DUSK_FOG = new THREE.Color("#c98f62");
 const NIGHT_FOG = new THREE.Color("#0e1220");
 
 export function createSkyRig(
@@ -71,7 +79,7 @@ export function createSkyRig(
   // ── Lumières ──
   const sun = new THREE.DirectionalLight(0xffffff, 3.2);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(4096, 4096); // ~7 cm/texel sur 280 m : les torons jettent une ombre
+  sun.shadow.mapSize.setScalar(standalone ? 2048 : 4096); // ~7 cm/texel sur 280 m : les torons jettent une ombre
   const sc = sun.shadow.camera;
   // L'étendue de la shadow map suit l'échelle du site (sinon tout
   // ce qui dépasse la boîte est plongé dans l'ombre).
@@ -136,18 +144,22 @@ export function createSkyRig(
    *
    * `fogScale` = rayon de vue du site, en mètres (bundle.orbit.maxR).
    */
-  function setSite(lat2: number, lon2: number, tz2: number, fogScale = 240) {
+  function setSite(lat2: number, lon2: number, tz2: number, fogScale = 240, shadowReach?: number, haze = fogScale) {
     lat = lat2; lon = lon2; tzOffset = tz2;
-    fogNear = fogScale;
-    fogFar = fogNear * 4.5;
+    fogNear = haze;
+    fogFar = fogNear * (haze === fogScale ? 4.5 : 9);
+    // une brume proche éteindrait les étoiles : elles y échappent, en plus fines
+    starMat.fog = haze === fogScale;
+    starMat.size = starMat.fog ? 6 : 2;
+    starMat.needsUpdate = true;
     const fog = scene.fog as THREE.Fog;
     if (fog) { fog.near = fogNear; fog.far = fogFar; }
     // shadow map à l'échelle du site : un inselberg de 13 km casse une boîte
     // de 280 m (tout le massif partait en ombre pleine)
-    const reach = Math.max(140, fogScale);
+    const reach = shadowReach ?? Math.max(140, fogScale);
     sc.left = -reach; sc.right = reach; sc.top = reach; sc.bottom = -reach;
-    sc.far = reach * 6;
-    sunDist = reach * 6;
+    sunDist = Math.max(400, reach * 6);
+    sc.far = sunDist * 1.6;
     sun.position.copy(sunDir).multiplyScalar(sunDist).add(sunTarget);
     sc.updateProjectionMatrix();
   }
@@ -163,7 +175,18 @@ export function createSkyRig(
     sun.target.position.copy(sunTarget);
     // distance proportionnelle : à 400 m, la lumière se retrouve DANS un
     // inselberg de 2,5 km de haut et le massif s'éteint.
-    sunDist = Math.max(900, fogNear * 6);
+    sunDist = Math.max(sunDist, 400);
+    sun.position.copy(sunDir).multiplyScalar(sunDist).add(sunTarget);
+    sun.target.updateMatrixWorld();
+  }
+
+  function setShadowFrame(x: number, z: number, reach: number) {
+    sc.left = sc.bottom = -reach;
+    sc.right = sc.top = reach;
+    sc.updateProjectionMatrix();
+    sunTarget.x = x;
+    sunTarget.z = z;
+    sun.target.position.copy(sunTarget);
     sun.position.copy(sunDir).multiplyScalar(sunDist).add(sunTarget);
     sun.target.updateMatrixWorld();
   }
@@ -194,8 +217,9 @@ export function createSkyRig(
     const alt = p.altitude; // radians
     const dayF = THREE.MathUtils.smoothstep(alt, -0.06, 0.25); // 0 nuit → 1 jour
     isNight = alt < -0.02;
-    const duskF = THREE.MathUtils.smoothstep(alt, -0.02, 0.28) *
-      (1 - THREE.MathUtils.smoothstep(alt, 0.28, 0.7));
+    // l'heure dorée ne dure que tant que le soleil est sous ~20°
+    const duskF = THREE.MathUtils.smoothstep(alt, -0.02, 0.06) *
+      (1 - THREE.MathUtils.smoothstep(alt, 0.08, 0.46));
 
     // l'heure dorée reste lumineuse : plancher + montée douce
     sun.intensity = 1.35 + 2.3 * dayF;
@@ -250,7 +274,11 @@ export function createSkyRig(
     setSite,
     setDomeScale,
     setTarget,
+    setShadowFrame,
     sunDir,
+    sunColor: sun.color,
+    haze: (scene.fog as THREE.Fog).color,
+    get sunPower() { return sunDir.y > 0 ? sun.intensity : 0; },
     get isNight() { return isNight; },
     get exposure() { return exposure; },
   };

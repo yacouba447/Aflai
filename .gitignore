@@ -16,3 +16,6 @@ coverage/
 # Éditeurs (facultatif, à ne pas imposer aux contributeurs)
 .vscode/
 .idea/
+
+# Modèle de Djenné : fichiers intermédiaires (régénérés par npm run djenne)
+tools/djenne/out/

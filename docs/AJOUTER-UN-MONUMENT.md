@@ -43,7 +43,7 @@ Règles :
 
 ## 2. La fiche de fidélité
 
-Ajoute une section dans `FIDELITE.md`, sur le modèle de Djenné et Sankoré :
+Ajoute une section dans `FIDELITE.md`, sur le modèle de Djenné :
 
 ```md
 ## Éléments modélisés → sources d'attestation
@@ -69,7 +69,7 @@ Chaque site est construit dans son propre repère (voir
 - unité : le mètre ;
 - le sol de référence est à `y = 0` (les parties basses descendent en
   négatif) ;
-- la rotation réelle est appliquée par `placeGroup` / `placeMosque`
+- la rotation réelle est appliquée par `src/scene/viewer.ts`
   (`180° − azimut qibla`).
 
 Renseigne dans `src/content/<site>.ts` :
@@ -87,20 +87,28 @@ export const monSite: SiteData = {
 
 Puis dans `src/scene/siteBundle.ts` : l'entrée du site (scène, marche, point
 de départ à pied, vue orbitale par défaut, vue aérienne, hauteur du sol).
+`plan` est obligatoire : ce sont les contours vus du dessus, dans le repère
+local, que dessine le plan de navigation (`src/ui/plan.ts`).
+
+Facultatifs, pour un site qui se visite à pied dès l'arrivée comme Djenné :
+`arrival` (descente depuis le ciel, puis marche en touchant le sol), `update`
+(décor animé), `haze` (distance de la brume).
 
 ## 4. La scène
 
-Crée `src/scene/<site>.ts` sur le modèle de `mosque.ts` / `sankore.ts` :
+Crée `src/scene/<site>/` sur le modèle de `src/scene/djenne/` :
 
 ```ts
 export function buildMonSite(): { group: THREE.Group; occluders: THREE.Object3D[] } { … }
 ```
 
-- **Tout est procédural** : pas de `.glb`, pas de textures téléchargées.
-  Les textures se dessinent en canvas (`textures.ts`).
+- **Tout est procédural** : la géométrie vient du code. Si un relevé existe, tu
+  peux suivre la voie de Djenné (plan → Sculta → GLB généré, voir
+  [tools/djenne/README.md](../tools/djenne/README.md)) ; jamais de modèle
+  téléchargé. Les autres textures se calculent (`djenne/skins.ts`).
 - Les constantes (largeur, hauteur, épaisseur, couleur) sont nommées en haut
   du fichier, avec la source en commentaire.
-- Les éléments répétés passent par `Instancer` (torons, merlons, maisons).
+- Les éléments répétés passent par `InstancedMesh` (torons, arbres, cailloux).
 - `occluders` sert à masquer les marqueurs derrière la matière.
 - Budget : la scène complète doit rester **< 5 Mo** et se charger en moins de
   3 s sur une connexion 3G.

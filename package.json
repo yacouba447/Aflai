@@ -4,8 +4,15 @@
   "version": "1.0",
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "Visite immersive 3D du patrimoine malien — Grande Mosquée de Djenné et Grande Mosquée de Sankoré (Tombouctou)",
-  "keywords": ["patrimoine", "mali", "3d", "threejs", "djenne", "tombouctou", "open-source"],
+  "description": "Visite immersive 3D du patrimoine malien — Grande Mosquée de Djenné",
+  "keywords": [
+    "patrimoine",
+    "mali",
+    "3d",
+    "threejs",
+    "djenne",
+    "open-source"
+  ],
   "engines": {
     "node": ">=20"
   },
@@ -13,7 +20,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "djenne": "node tools/djenne/build.mjs && blender -b -P tools/djenne/bake.py && node tools/djenne/pack.mjs",
+    "djenne:check": "node tools/djenne/check-walk.mjs"
   },
   "dependencies": {
     "suncalc": "^1.9.0",
@@ -22,7 +31,9 @@
   "devDependencies": {
     "@types/suncalc": "^1.9.2",
     "@types/three": "^0.171.0",
+    "meshoptimizer": "0.22.0",
     "puppeteer-core": "^25.13.0",
+    "sculta-3d": "0.6.0",
     "typescript": "^5.6.0",
     "vite": "^6.0.0"
   }

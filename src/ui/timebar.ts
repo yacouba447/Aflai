@@ -1,14 +1,13 @@
 import SunCalc from "suncalc";
 
 /**
- * Barre du temps (§8.3, redesign) : au lieu de l'ancien demi-arc, une barre
- * horizontale dont le dégradé *est* la journée — indigo de nuit, or de
- * l'aube, ocre du crépuscule — avec les heures réelles de lever et coucher
- * du soleil (SunCalc) du site courant marquées sur le rail. Le curseur passe
- * du soleil (halo chaud) à la lune selon l'altitude réelle à l'heure choisie.
+ * L'heure (§8.3) : un seul bouton en haut de l'écran, qui ouvre la journée —
+ * quatre moments à toucher, et un rail dont le dégradé *est* le ciel. Lever
+ * et coucher sont les vrais, calculés pour le site (SunCalc). Le curseur
+ * passe du soleil à la lune selon l'altitude réelle à l'heure choisie.
  *
- * Multi-sites : `setSite(lat, lon, tz)` recalcule lever/coucher et reconstruit
- * le rail (les positions géographiques diffèrent d'un site à l'autre).
+ * Multi-sites : `setSite(lat, lon, tz)` recalcule lever/coucher et
+ * reconstruit le rail.
  */
 export interface TimeBarOpts {
   min: number;
@@ -16,9 +15,12 @@ export interface TimeBarOpts {
   lat: number;
   lon: number;
   tzOffset: number;
+  /** Bouton du haut de l'écran, qui affiche l'heure. */
+  button: HTMLElement;
   onChange: (hours: number) => void;
   onNow: () => void;
 }
+export type TimeLabels = Record<"title" | "rise" | "noon" | "set" | "night" | "now", string>;
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -34,8 +36,7 @@ export class TimeBar {
   private h = 9;
   private track!: HTMLElement;
   private knob!: HTMLElement;
-  private clock!: HTMLElement;
-  private nowBtn!: HTMLElement;
+  private labels!: TimeLabels;
   private sunriseH = 6;
   private sunsetH = 18;
 
@@ -83,32 +84,18 @@ export class TimeBar {
       `#1b2140 100%`,
     ].join(", ");
 
-    const hourTicks = [];
-    for (let hr = Math.ceil(min); hr <= Math.floor(max); hr += 3) {
-      if (hr === 24) continue;
-      hourTicks.push(`<i class="tb-tick" style="left:${pct(hr)}%"><b>${hr}</b></i>`);
-    }
-
-    this.root.classList.add("tb");
-    this.root.classList.add("tb");
     this.root.innerHTML = `
-      <div class="tb-head">
-        <span class="tb-clock" id="time-label">—</span>
-        <button id="time-now" class="tb-now" type="button"></button>
-      </div>
-      <div class="tb-track" role="slider" aria-label="Heure de la journée"
-           aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="9" tabindex="0">
+      <div class="tb-moments">${["rise", "noon", "set", "night", "now"].map((k) => `<button type="button" data-t="${k}"${k === "now" ? ' id="time-now"' : ""}></button>`).join("")}</div>
+      <div class="tb-track" role="slider" aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="9" tabindex="0">
         <div class="tb-rail" style="background:linear-gradient(90deg,${stops})"></div>
-        <i class="tb-event tb-rise" style="left:${pct(this.sunriseH)}%"><b>${this.fmt(this.sunriseH)}</b></i>
-        <i class="tb-event tb-set" style="left:${pct(this.sunsetH)}%"><b>${this.fmt(this.sunsetH)}</b></i>
-        ${hourTicks.join("")}
+        <i class="tb-event" style="left:${pct(this.sunriseH)}%">${this.fmt(this.sunriseH)}</i>
+        <i class="tb-event" style="left:${pct(this.sunsetH)}%">${this.fmt(this.sunsetH)}</i>
         <div class="tb-knob">${SUN_SVG}${MOON_SVG}</div>
       </div>`;
+    if (this.labels) this.setLabels(this.labels);
 
     this.track = this.root.querySelector(".tb-track")!;
     this.knob = this.root.querySelector(".tb-knob")!;
-    this.clock = this.root.querySelector("#time-label")!;
-    this.nowBtn = this.root.querySelector("#time-now")!;
   }
 
   /** Liaison des gestes — détachée du rendu (render() refait tout le DOM). */
@@ -139,19 +126,30 @@ export class TimeBar {
         this.setTime(this.h + step);
         opts.onChange(this.h);
         e.preventDefault();
+        e.stopPropagation(); // les flèches règlent l'heure, elles ne font pas marcher
       }
     });
-    this.nowBtn.addEventListener("click", () => opts.onNow());
+    // le lever et le coucher : quand le soleil touche presque l'horizon
+    const at = { rise: this.sunriseH + 0.35, noon: (this.sunriseH + this.sunsetH) / 2, set: this.sunsetH - 0.35, night: 21 };
+    this.root.querySelectorAll<HTMLElement>("[data-t]").forEach((b) => b.addEventListener("click", () => {
+      const h = at[b.dataset.t as keyof typeof at];
+      if (h === undefined) return opts.onNow();
+      this.setTime(h);
+      opts.onChange(this.h);
+    }));
   }
 
-  setNowLabel(text: string) {
-    this.nowBtn.textContent = text;
+  setLabels(l: TimeLabels) {
+    this.labels = l;
+    this.root.querySelectorAll<HTMLElement>("[data-t]").forEach((b) => (b.textContent = l[b.dataset.t as keyof TimeLabels]));
+    this.track.setAttribute("aria-label", l.title);
+    this.opts.button.title = l.title;
+    this.opts.button.setAttribute("aria-label", `${l.title} : ${this.label()}`);
   }
 
   private fmt(h: number): string {
-    const hh = Math.floor(h);
-    const mm = Math.round((h - hh) * 60);
-    return `${String(hh % 24).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+    const m = Math.round(h * 60), two = (n: number) => String(n).padStart(2, "0");
+    return `${two(Math.floor(m / 60) % 24)}:${two(m % 60)}`;
   }
 
   setTime(hours: number) {
@@ -159,12 +157,13 @@ export class TimeBar {
     this.h = clamp(hours, min, max);
     const p = ((this.h - min) / (max - min)) * 100;
     this.knob.style.left = `${p}%`;
-    this.clock.textContent = this.label();
+    this.opts.button.querySelector("span")!.textContent = this.label();
 
     // soleil ou lune : altitude réelle sur le site courant à cette heure
     const d = new Date(Date.UTC(2026, 9, 11, 0, Math.round((this.h - this.opts.tzOffset) * 60)));
     const night = SunCalc.getPosition(d, this.opts.lat, this.opts.lon).altitude < -0.03;
     this.knob.classList.toggle("night", night);
+    this.opts.button.classList.toggle("night", night);
 
     this.track.setAttribute("aria-valuenow", this.h.toFixed(2));
     this.track.setAttribute("aria-valuetext", this.label());

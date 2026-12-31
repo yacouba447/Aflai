@@ -4,29 +4,35 @@
 
 Aflai reconstruit des monuments du Mali en trois dimensions et les donne à
 voir à toute heure du jour, sans installation, sur un téléphone modeste et
-une connexion faible. Deux sites sont ouverts :
-
-- la **Grande Mosquée de Djenné** (site pilote) ;
-- la **Grande Mosquée de Sankoré**, à Tombouctou.
+une connexion faible. Un premier site est ouvert : la **Grande Mosquée de
+Djenné**. D'autres suivront.
 
 Chaque monument est reconstitué à partir de photos datées, de relevés et de
 sources écrites. Les fiches signalent ce qui est **documenté** et ce qui
 relève de la **tradition orale** ; rien n'est inventé pour faire joli.
 
-> **État** : Deux sites, pas encore de version stable.
+> **État** : un site, pas encore de version stable.
 
 ## Ce que le projet fait
 
-- **Deux mosquées en LOD0**, entièrement procédurales (aucun modèle 3D
-  externe) : minarets, torons, contreforts, merlons, ville et marché.
+- **La mosquée, dehors et dedans**, générée à partir d'un relevé (aucun modèle
+  3D téléchargé) : tours, torons, contreforts, salle aux piliers, cour.
 - **Soleil et lune réels** : position calculée pour les coordonnées du site,
   curseur d'heure de 5 h à minuit, teintes crépusculaires.
-- **Trois façons de regarder** : orbite, marche à pied (joystick, clavier,
-  collisions), survol aérien.
+- **On se déplace dans le lieu** : toucher le sol pour y marcher, glisser pour
+  regarder (aussi : clavier, joystick sur écran tactile). Un **plan vivant**
+  montre où l'on est et mène à n'importe quel point ; trois hauteurs de vue
+  (au sol, autour, ciel). À pied, l'interface s'efface toute seule.
+- **Au casque VR** (WebXR) : le bouton « Entrer en VR » apparaît dans le
+  navigateur du casque. On vise le sol pour se déplacer, ou l'on marche au
+  stick ; un carnet porte la visite guidée, l'heure et la sortie. Mains nues
+  acceptées. Le site doit être servi en HTTPS.
+- **Une ville autour** : maisons, marché, arbres, oiseaux et sons d'ambiance,
+  sans aucun personnage — une restitution, pas un relevé (voir `FIDELITE.md`).
 - **Fiches bilingues** (FR/EN) : texte court ≤ 80 mots, source citée, statut
   fait / tradition.
-- **Visite guidée** de six stations par site, avec narration, sous-titres et
-  mini-lecteur non modal.
+- **Visite guidée** : neuf stations à pied, de la place à la cour en passant
+  par la salle aux piliers, avec narration, sous-titres et un fil des étapes où l'on choisit la suivante.
 - **Sobriété** : pas de compte, pas de cookies, pas d'analytics ; l'audio ne
   se télécharge pas en mode économie de données ; `prefers-reduced-motion`
   respecté.
@@ -36,8 +42,8 @@ relève de la **tradition orale** ; rien n'est inventé pour faire joli.
 
 - Ce n'est pas un relevé scientifique : c'est une reconstitution visuelle
   documentée, avec ses incertitudes assumées (voir `FIDELITE.md`).
-- Il ne visite pas les intérieurs là où l'accès est réservé ; à Djenné, la
-  visite s'arrête au seuil et le dit.
+- Il ne remplace pas la visite : à Djenné, l'accès à la salle est réservé aux
+  musulmans. Le site en montre une **reconstitution**, et le dit.
 - Il ne collecte aucune donnée personnelle et n'affiche pas de publicité.
 
 ## Démarrer
@@ -59,13 +65,14 @@ Le détail des scripts, de l'architecture et des conventions est dans
 | Brique | Choix |
 |---|---|
 | Build | Vite 6, TypeScript 5.6 (strict) |
-| Rendu | three.js 0.171, WebGL2 |
+| Rendu | three.js 0.171, WebGL2, WebXR |
+| Modèle de Djenné | [Sculta](https://github.com/wrong-nebula/sculta) et Blender, à la fabrication seulement |
 | Astronomie | SunCalc |
 | Interface | DOM natif et CSS, **sans framework** |
 | Tests | `tsc --noEmit`, build, captures et parcours headless (puppeteer-core) |
 
-Poids de référence : **≈ 177 Ko de JavaScript compressé** pour l'ensemble du
-site et des deux monuments.
+Poids de référence : **≈ 197 Ko de JavaScript compressé**, plus ≈ 4,9 Mo de modèle
+et de textures.
 
 ## Structure
 
@@ -114,8 +121,6 @@ lien vers ce dépôt.
 
 - UNESCO, *Vieille ville de Djenné* (fiche 116, 1988) —
   <https://whc.unesco.org/fr/list/116>
-- UNESCO, *Tombouctou* (fiche 119, 1988) —
-  <https://whc.unesco.org/fr/list/119>
 - Photographies : crédits individuels dans
   [`public/assets/CREDITS.md`](./public/assets/CREDITS.md).
 - Contributeurs : [`CONTRIBUTORS.md`](./CONTRIBUTORS.md).

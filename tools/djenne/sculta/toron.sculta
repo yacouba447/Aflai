@@ -1,0 +1,7 @@
+# Fichier généré par tools/djenne/build.mjs : modifier plan.ts ou parts.mjs, pas ce script.
+def col(r, h, c) = revolve([(0,0),(r*1.12,0),(r*1.03,h*0.25),(r*0.9,h),(r*0.86,h+c*0.2),(r*0.66,h+c*0.55),(r*0.36,h+c*0.84),(r*0.12,h+c*0.97),(0,h+c)], segs=16)
+def bulb(r, h) = revolve([(0,0),(r*1.15,0),(r*1.05,h*0.3),(r*0.88,h*0.6),(r*0.62,h*0.82),(r*0.3,h*0.96),(0,h)], segs=18)
+def spindle(r, h) = revolve([(0,0),(r,0),(r*0.9,h*0.2),(r*0.66,h*0.5),(r*0.42,h*0.76),(r*0.2,h*0.94),(0,h)], segs=20)
+def ogive(w, h, t) = extrude2d([(-w/2,-0.02),(w/2,-0.02),(w/2,h*0.62),(w*0.42,h*0.76),(w*0.24,h*0.9),(0,h),(-w*0.24,h*0.9),(-w*0.42,h*0.76),(-w/2,h*0.62)], -t, t, plane="xz")
+def slot(w, h, t) = box(w, 2*t, h, z0=0)
+toron = cyl(0.045, 1, segs=6, at=(0,0.05,0.5)) | add(cyl(0.05, 0.96, segs=6), at=[(0.085,0.03,0.47),(-0.085,0.045,0.48),(0.045,-0.045,0.5),(-0.05,-0.04,0.46)]) | flat()

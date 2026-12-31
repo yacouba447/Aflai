@@ -1,9 +1,11 @@
 // Vérification fonctionnelle de la visite (dev).
-// SITE=djenne node tools/tour-check.mjs — vérifie aussi le parcours de Djenné.
+// Sur la version compilée : npm run build && npx vite preview --port 5174
+// SITE=<id> node tools/tour-check.mjs [capture.png] — par défaut : djenne.
+// GL=swiftshader : sans carte graphique (compter plusieurs minutes).
 import puppeteer from "puppeteer-core";
 
-const SITE = process.env.SITE ?? "tombouctou";
-const POI = process.env.POI ?? (SITE === "djenne" ? "tours" : "minaret");
+const SITE = process.env.SITE ?? "djenne";
+const POI = process.env.POI ?? "tours";
 const url = (q = "") => `http://127.0.0.1:5174/?s=${SITE}&t=12${q}`;
 // Djenné construit une ville entière : le premier rendu peut dépasser 45 s.
 const open = async (u) => {
@@ -20,7 +22,7 @@ const open = async (u) => {
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome",
   headless: "new",
-  args: ["--no-sandbox", "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader", "--disable-dev-shm-usage"],
+  args: ["--no-sandbox", "--disable-dev-shm-usage", ...(process.env.GL === "swiftshader" ? ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"] : ["--ignore-gpu-blocklist", "--use-angle=gl-egl"])],
 });
 const page = await browser.newPage();
 await page.setViewport({ width: 1280, height: 800 });
@@ -72,6 +74,6 @@ await new Promise((r) => setTimeout(r, 800));
 await page.$eval(".poi-audio", (b) => b.click());
 await new Promise((r) => setTimeout(r, 1200));
 console.log("écoute :", JSON.stringify(await snap()));
-await page.screenshot({ path: `/tmp/opencode/listen-${SITE}.png` });
+if (process.argv[2]) await page.screenshot({ path: process.argv[2] });
 console.log("erreurs :", logs.length ? logs.join(" | ") : "aucune");
 await browser.close();
