@@ -286,6 +286,8 @@ button:focus-visible, [role="slider"]:focus-visible { outline: 3px solid var(--h
   pointer-events: none; opacity: 0; transition: opacity 1.2s ease;
 }
 #titlecard.show { opacity: 1; }
+/* écran étroit : le titre a besoin de toute la largeur, les crans attendent */
+@media (max-width: 1000px) { #app:has(#titlecard.show) #modebar { opacity: 0; pointer-events: none; } }
 #tc-title {
   font-family: var(--font-display); font-weight: 700; font-size: clamp(30px, 7vw, 58px);
   color: var(--cotton); text-shadow: 0 2px 26px rgba(10, 14, 34, 0.75); letter-spacing: 0.01em;

@@ -12,6 +12,9 @@ Le dossier `djenne/` ne contient aucune photo : `mosquee.glb` et les textures
 `banco_*.webp`, `sol_*.webp` sont **générés par le code du projet**
 (`tools/djenne/`) et suivent sa licence.
 
+L'image `og-cover.jpg` (aperçu des liens partagés) est une vue de la scène 3D,
+prise par `tools/og-cover.mjs`.
+
 Les fichiers `favicon.svg` et `icon-512.png` sont créés pour le projet
 (identité visuelle, non couverte par les licences de contenu).
 
