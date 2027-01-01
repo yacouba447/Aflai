@@ -19,7 +19,7 @@ const pause = (ms: number) => new Promise<void>((done) => {
 export async function download(url: string): Promise<Blob> {
   let parts: BlobPart[] = [], got = 0, tag: string | null = null, troubled = false;
   const mark = (on: boolean) => { if (on !== troubled) { troubled = on; link.down += on ? 1 : -1; link.onChange(); } };
-  for (let wait = 1000; ; wait = Math.min(wait * 2, 10000)) {
+  for (let wait = 1000; ; wait = Math.min(wait * 2, 5000)) {
     const stop = new AbortController();
     let timer = 0;
     const alive = () => { clearTimeout(timer); timer = window.setTimeout(() => stop.abort(), STALL); };
@@ -30,13 +30,15 @@ export async function download(url: string): Promise<Blob> {
       if (res.status >= 400 && res.status < 500 && ![408, 416, 425, 429].includes(res.status)) { mark(false); throw new Gone(`${url} : ${res.status}`); }
       // le serveur flanche : ce qui est arrivé reste bon
       if (res.status >= 500 || res.status === 429 || res.status === 408) throw new Error(`${url} : ${res.status}`);
-      const same = res.status === 206 && tag !== null && res.headers.get("etag") === tag;
+      // Vercel compresse le modèle en route (empreinte « W/… »), jamais une suite :
+      // on compte en octets décompressés, les deux se raccordent donc exactement
+      const seen = res.headers.get("etag")?.replace(/^W\//, "") ?? null, packed = res.headers.has("content-encoding");
+      const same = res.status === 206 && !packed && tag !== null && seen === tag;
       // fichier entier, ou remplacé entre-temps par une nouvelle version
       if (!same) { parts = []; got = 0; }
       if (!res.ok || !res.body || (res.status === 206 && !same)) throw new Error(`${url} : ${res.status}`);
-      // un fichier compressé en route ne se reprend pas à l'octet près
-      const packed = res.headers.has("content-encoding"), size = packed ? 0 : Number(res.headers.get("content-length")) + got;
-      tag = packed ? null : res.headers.get("etag");
+      const size = packed ? 0 : Number(res.headers.get("content-length")) + got;
+      tag = seen;
       const reader = res.body.getReader();
       for (;;) {
         const { done, value } = await reader.read();

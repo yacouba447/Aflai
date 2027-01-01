@@ -4,21 +4,24 @@
 import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { brotliCompressSync, constants } from "node:zlib";
 import puppeteer from "puppeteer-core";
 
 const out = process.argv[2], TYPES = { html: "text/html", js: "text/javascript", css: "text/css", webp: "image/webp", glb: "model/gltf-binary", svg: "image/svg+xml", png: "image/png" };
-let sabotage = () => null, log = [];
+let sabotage = () => null, log = [], packs = false, packed;
 const server = createServer((req, res) => {
   const path = new URL(req.url, "http://x").pathname, file = `dist${path === "/" ? "/index.html" : path}`, name = path.split("/").pop();
   if (!existsSync(file)) { res.writeHead(404).end(); return; }
-  const all = readFileSync(file), from = Number(/bytes=(\d+)-/.exec(req.headers.range ?? "")?.[1] ?? 0), body = all.subarray(from);
+  const all = readFileSync(file), from = Number(/bytes=(\d+)-/.exec(req.headers.range ?? "")?.[1] ?? 0), pack = packs && !from && name === "mosquee.glb";
+  const body = pack ? (packed ??= brotliCompressSync(all, { params: { [constants.BROTLI_PARAM_QUALITY]: 3 } })) : all.subarray(from);
   const nth = log.filter((l) => l.name === name).length + 1;
   log.push({ name, from });
   const bad = sabotage(name, nth);
   if (bad === "drop") { req.socket.destroy(); return; }
   if (typeof bad === "number" && bad >= 400) { res.writeHead(bad).end(); return; }
   res.writeHead(from ? 206 : 200, {
-    "content-type": TYPES[file.split(".").pop()] ?? "application/octet-stream", "content-length": body.length, "cache-control": "no-store", etag: `"${createHash("md5").update(all).digest("hex")}"`,
+    "content-type": TYPES[file.split(".").pop()] ?? "application/octet-stream", "content-length": body.length, "cache-control": "no-store", etag: `${pack ? "W/" : ""}"${createHash("md5").update(all).digest("hex")}"`,
+    ...(pack && { "content-encoding": "br" }),
     ...(from && { "content-range": `bytes ${from}-${all.length - 1}/${all.length}` }),
   });
   if (bad?.cut) { res.write(body.subarray(0, body.length * bad.cut), () => setTimeout(() => req.socket.destroy(), 150)); return; }
@@ -34,6 +37,8 @@ const CASES = {
   "programme et style refusés deux fois": { do: (f, n) => (/^index-.*\.(js|css)$/.test(f) && n < 3 ? 503 : null), again: /^index-.*\.js$/ },
   "style en retard": { do: (f, n) => (/^index-.*\.css$/.test(f) && n < 4 ? 503 : null) },
   "modèle coupé trois fois": { do: (f, n) => (f === "mosquee.glb" && n < 4 ? { cut: 0.4 } : null), resume: "mosquee.glb" },
+  // comme chez Vercel : compressé au premier envoi, brut pour la suite
+  "modèle compressé puis coupé": { do: (f, n) => (f === "mosquee.glb" && n < 3 ? { cut: 0.5 } : null), resume: "mosquee.glb", packs: true },
   "serveur en panne un instant": { do: (f, n) => (f.endsWith(".webp") && n < 3 ? 503 : null) },
   "connexion muette": { do: (f, n) => (f === "sol_n.webp" && n < 2 ? { hang: 0.5 } : null), resume: "sol_n.webp", says: /reprendra/ },
   "modèle absent": { do: (f) => (f === "mosquee.glb" ? 404 : null), toast: /pas pu être chargé/ },
@@ -44,7 +49,7 @@ const browser = await puppeteer.launch({
 });
 let failed = 0;
 for (const [name, c] of Object.entries(CASES)) {
-  sabotage = c.do; log = [];
+  sabotage = c.do; log = []; packs = !!c.packs;
   const page = await browser.newPage(), crashes = [];
   page.on("pageerror", (e) => crashes.push(e.message));
   // les polices de Google n'ont rien à voir ici
@@ -60,7 +65,9 @@ for (const [name, c] of Object.entries(CASES)) {
   }
   await page.waitForFunction(() => document.querySelector("#loading.done"), { timeout: 40000 }).catch(() => why.push("la visite ne s'ouvre pas"));
   const s = Date.now() - t0;
-  if (c.toast && !c.toast.test(await page.evaluate(() => document.querySelector("#toast").textContent))) why.push("l'erreur n'est pas dite");
+  const toast = await page.evaluate(() => document.querySelector("#toast").textContent);
+  if (c.toast && !c.toast.test(toast)) why.push("l'erreur n'est pas dite");
+  if (!c.toast && toast) why.push(`monument absent : ${toast}`);
   if (c.resume && !log.some((l) => l.name === c.resume && l.from > 0)) why.push("le fichier est repris de zéro");
   if (c.again && log.filter((l) => c.again.test(l.name)).length !== 3) why.push("nombre de demandes inattendu");
   const styled = await page.evaluate(() => getComputedStyle(document.querySelector("#loading")).position);
