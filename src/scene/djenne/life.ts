@@ -22,33 +22,33 @@ function leafTexture(): THREE.CanvasTexture {
   c.width = c.height = S;
   const g = c.getContext("2d")!, r = rng(8);
   const spray = (x: number, y: number, a: number, len: number) => {
-    const bend = (r() - 0.5) * 0.9, n = Math.round(len / 9);
-    g.strokeStyle = "rgb(120,104,70)"; g.lineWidth = 2;
+    const bend = (r() - 0.5) * 1.1, n = Math.round(len / 6);
+    g.strokeStyle = "rgb(120,104,70)"; g.lineWidth = 1.3;
     let px = x, py = y;
     for (let i = 1; i <= n; i++) {
-      const t = a + bend * (i / n), nx = px + Math.cos(t) * 9, ny = py + Math.sin(t) * 9;
+      const t = a + bend * (i / n), nx = px + Math.cos(t) * 6, ny = py + Math.sin(t) * 6;
       g.beginPath(); g.moveTo(px, py); g.lineTo(nx, ny); g.stroke();
       [px, py] = [nx, ny];
       if (i < 3) continue;
       for (const k of [-1, 1]) {
-        const l = (24 + r() * 12) * (1.15 - 0.5 * (i / n)), v = 128 + r() * 110, d = t + k * (0.85 + r() * 0.35);
+        const l = (15 + r() * 9) * (1.15 - 0.5 * (i / n)), v = 120 + r() * 120, d = t + k * (0.75 + r() * 0.5);
         g.save(); g.translate(px, py); g.rotate(d);
-        g.fillStyle = `rgb(${v * (0.86 + r() * 0.14)},${v},${v * 0.6})`;
+        g.fillStyle = `rgb(${v * (0.84 + r() * 0.16)},${v},${v * 0.68})`;
         g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * 0.45, l * 0.24, l, l * 0.06); g.quadraticCurveTo(l * 0.45, -l * 0.16, 0, 0); g.fill();
         g.restore();
       }
     }
   };
-  for (let i = 0; i < 15; i++) { const a = (i / 15) * 6.283 + r() * 0.4, d = r() * 70; spray(256 + Math.cos(a) * d, 256 + Math.sin(a) * d, a + (r() - 0.5) * 0.7, 105 + r() * 60); }
+  for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.283 + r() * 0.5, d = r() * 130; spray(256 + Math.cos(a) * d, 256 + Math.sin(a) * d, a + (r() - 0.5) * 0.9, 70 + r() * 62); }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
 }
 
-/** Un arbre : tronc, branches et ~300 rameaux orientés vers l'extérieur. */
+/** Un arbre : tronc, branches et ~550 rameaux orientés vers l'extérieur. */
 function treeShapes(kind: number): [THREE.BufferGeometry, THREE.BufferGeometry] {
-  const r = rng(40 + kind), wood = new Shape("skin").skin("wood").paint(rgb(0x6d5c4b));
+  const r = rng(40 + kind), wood = new Shape("skin").skin("wood").paint(rgb(0x5d5347));
   const flat = kind === 1 ? 0.62 : 0.85, H = kind === 1 ? 5.4 : 5.9, clumps: [number, number, number, number][] = [];
   const fork: V3 = [0.12, 2.1, -0.06];
   // tronc noueux, évasé au pied
@@ -67,19 +67,19 @@ function treeShapes(kind: number): [THREE.BufferGeometry, THREE.BufferGeometry] 
   clumps.push([0, H + 0.5, 0, 1.6], [0.6, H - 0.4, -0.5, 1.6], [-0.7, H - 0.2, 0.5, 1.5]);
   const pos: number[] = [], nor: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];
   const u = new THREE.Vector3(), v = new THREE.Vector3(), o = new THREE.Vector3(), p = new THREE.Vector3(), out = new THREE.Vector3();
-  for (const [cx, cy, cz, R] of clumps) for (let i = 0; i < 46; i++) {
+  for (const [cx, cy, cz, R] of clumps) for (let i = 0; i < 56; i++) {
     o.set(r() * 2 - 1, r() * 2 - 0.85, r() * 2 - 1).normalize();
     { const deep = R * (0.62 + 0.42 * Math.sqrt(r())); p.set(cx + o.x * deep, cy + o.y * deep * flat, cz + o.z * deep); }
     // la carte se couche sur la surface du bouquet, avec un peu de désordre
     u.set(r() - 0.5, r() - 0.5, r() - 0.5).cross(o).normalize();
     v.copy(o).cross(u).addScaledVector(o, (r() - 0.5) * 1.7).normalize();
-    out.copy(p).sub(new THREE.Vector3(0, H - 1.6, 0)).normalize().lerp(o, 0.35).normalize();
-    const s = 0.5 + r() * 0.28, shade = 0.62 + 0.38 * THREE.MathUtils.clamp((p.y - H + 1.8) / 2.6, 0, 1), k = pos.length / 3, hue = r() * 0.14;
+    out.copy(p).sub(new THREE.Vector3(0, H - 1.6, 0)).normalize().lerp(o, 0.6).normalize();
+    const s = 0.42 + r() * 0.3, shade = (0.72 + 0.28 * THREE.MathUtils.clamp(o.y + 0.5, 0, 1)) * (0.5 + 0.5 * THREE.MathUtils.clamp((p.y - H + 1.8) / 2.6, 0, 1)), k = pos.length / 3, hue = ((cx * 7.3 + cz * 3.1) % 1) * 0.12 + r() * 0.16, tone = 0.8 + r() * 0.4;
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       pos.push(p.x + (u.x * a + v.x * b) * s, p.y + (u.y * a + v.y * b) * s, p.z + (u.z * a + v.z * b) * s);
       nor.push(out.x, out.y, out.z);
       uv.push((a + 1) / 2, (b + 1) / 2);
-      col.push(0.86 + hue, 1, 0.8 - hue, shade);
+      col.push((0.86 + hue) * tone, tone, (0.84 - hue) * tone, shade);
     }
     idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
@@ -95,7 +95,7 @@ function treeShapes(kind: number): [THREE.BufferGeometry, THREE.BufferGeometry] 
 function trees(light: LightUniforms, skins: THREE.Texture): THREE.Object3D[] {
   const bark = propMaterial(light, skins);
   // les normales suivent la couronne : les deux faces d'une carte s'éclairent pareil
-  const leaf = propMaterial(light, null, { map: leafTexture(), alphaTest: 0.42, side: THREE.DoubleSide, color: 0x6c7850 });
+  const leaf = propMaterial(light, null, { map: leafTexture(), alphaTest: 0.36, alphaToCoverage: true, side: THREE.DoubleSide, color: 0x59644a });
   leaf.addEventListener("dispose", () => leaf.map?.dispose());
   const out: THREE.Object3D[] = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), r = rng(3);
   for (let k = 0; k < 3; k++) {
@@ -113,7 +113,11 @@ function trees(light: LightUniforms, skins: THREE.Texture): THREE.Object3D[] {
 // ─── Oiseaux ───
 function birds(group: THREE.Group) {
   const n = 16, g = new THREE.BufferGeometry(), r = rng(19);
-  g.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0.16, 0, 0, -0.12, 0.42, 0.1, -0.06, 0, 0, 0.16, -0.42, 0.1, -0.06, 0, 0, -0.12], 3));
+  g.setAttribute("position", new THREE.Float32BufferAttribute([1, -1].flatMap((k) => [
+    // milan noir : aile coudée, main étroite, queue fourchue
+    [0, 0, 0.1], [0, 0, -0.06], [0.22, 0.05, 0.07], [0.22, 0.05, 0.07], [0, 0, -0.06], [0.24, 0.05, -0.03], [0.22, 0.05, 0.07], [0.24, 0.05, -0.03], [0.5, 0.08, -0.07],
+    [0, 0, 0.19], [0, 0, -0.1], [0.035, 0, 0.05], [0, 0, -0.1], [0.07, 0, -0.27], [0.03, 0, -0.02], [0, 0, -0.1], [0, 0, -0.22], [0.07, 0, -0.27],
+  ].flatMap(([x, y, z]) => [x * k, y, z])), 3));
   const im = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0x2b2622, side: THREE.DoubleSide }), n);
   im.frustumCulled = false;
   group.add(im);

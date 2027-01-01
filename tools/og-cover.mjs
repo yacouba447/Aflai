@@ -4,7 +4,7 @@
 import puppeteer from "puppeteer-core";
 
 const out = process.argv[2] ?? "public/assets/og-cover.jpg";
-const [x, z, tx, ty, tz] = (process.env.VIEW ?? "13,62,1,7.5,26").split(",").map(Number);
+const [x, z, tx, ty, tz] = (process.env.VIEW ?? "5,60,0,6.8,26").split(",").map(Number);
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome", headless: "new",
   args: ["--no-sandbox", "--ignore-gpu-blocklist", "--use-angle=gl-egl"],

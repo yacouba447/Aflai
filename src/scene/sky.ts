@@ -38,7 +38,7 @@ export interface SkyRig {
 const DAY_SUN = new THREE.Color("#fff2dd");
 const DUSK_SUN = new THREE.Color("#ffa35c");
 const NIGHT_AMBIENT = new THREE.Color("#2a3550");
-const DAY_FOG = new THREE.Color("#d9c197");
+const DAY_FOG = new THREE.Color("#dccbb0");
 const DUSK_FOG = new THREE.Color("#c98f62");
 const NIGHT_FOG = new THREE.Color("#0e1220");
 
@@ -244,7 +244,7 @@ export function createSkyRig(
     moonSprite.position.copy(tmp).multiplyScalar(3000);
     (moonSprite.material as THREE.SpriteMaterial).opacity = 0.9 * moonF;
 
-    starMat.opacity = 0.9 * (1 - dayF) * (1 - 0.5 * moonF);
+    starMat.opacity = 0.9 * (1 - THREE.MathUtils.smoothstep(alt, -0.22, -0.08)) * (1 - 0.5 * moonF);
 
     // Ciel : le shader assombrit naturellement sous l'horizon ; on ajuste
     // la diffusion pour garder un crépuscule chaud et une nuit indigo.

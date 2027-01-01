@@ -42,7 +42,7 @@ export function buildDjenne(qiblaAzimuth: number): DjenneBuild {
   /** Pièces qu'on ne voit que de l'intérieur ou du seuil. */
   const inner: THREE.Mesh[] = [];
 
-  const light: LightUniforms = { uSunW: { value: new THREE.Vector3(1, 0, 0) }, uSunCol: { value: new THREE.Color() }, uNight: { value: 0 }, uTime: { value: 0 }, tGround: { value: null } };
+  const light: LightUniforms = { uSunW: { value: new THREE.Vector3(1, 0, 0) }, uSunCol: { value: new THREE.Color() }, uNight: { value: 0 }, uTime: { value: 0 }, tGround: { value: null }, tNoise: { value: null } };
   const toLocal = new THREE.Matrix3().setFromMatrix4(
     new THREE.Matrix4().makeRotationY(-THREE.MathUtils.degToRad(180 - qiblaAzimuth))
   );
@@ -70,6 +70,7 @@ export function buildDjenne(qiblaAzimuth: number): DjenneBuild {
     light.tGround.value = groundMap();
     alive = buildLife(light, skins);
     clouds = buildClouds();
+    light.tNoise.value = clouds.noise;
     if (now) { clouds.onTime(now); alive.night(light.uNight.value > 0.6); }
     group.add(toronMesh(light, skins), crowns(), nosings(), buildTown(maps, skins, light, toLocal, AISLES), buildMarket(light, skins), pebbles(), alive.group, clouds.mesh);
     group.updateMatrixWorld(true);
@@ -91,7 +92,8 @@ export function buildDjenne(qiblaAzimuth: number): DjenneBuild {
     onTime: (sky, h) => {
       // cuissons à ~8 h 30, midi et ~16 h
       const am = THREE.MathUtils.clamp((12 - h) / 3.5, 0, 1), pm = THREE.MathUtils.clamp((h - 12) / 4, 0, 1);
-      light.uSunW.value.set(am, 1 - am - pm, pm);
+      // soleil rasant : le sol en reçoit peu, il en renvoie peu
+      light.uSunW.value.set(am, 1 - am - pm, pm).multiplyScalar(THREE.MathUtils.clamp(sky.sunDir.y / 0.42, 0.06, 1));
       now = sky;
       light.uNight.value = 1 - THREE.MathUtils.smoothstep(sky.sunDir.y, -0.12, 0.04);
       alive?.night(light.uNight.value > 0.6);
@@ -170,12 +172,12 @@ function nosings(): THREE.InstancedMesh {
   return im;
 }
 
-/** Torons instanciés : un faisceau de cinq stipes, comme sur d1e5dbd0. */
+/** Torons instanciés : un gros faisceau de stipes refendus, comme sur d1e5dbd0. */
 function toronMesh(light: LightUniforms, skins: THREE.Texture): THREE.InstancedMesh {
   const s0 = new Shape("skin").skin("wood");
   // chaque stipe a son bout, sa grosseur et sa nuance
-  for (const [x, z, R, l, k] of [[0, 0.05, 0.05, 1, 0.9], [0.09, 0.03, 0.052, 0.95, 1.1], [-0.09, 0.045, 0.05, 0.97, 1], [0.045, -0.045, 0.052, 1.02, 0.8], [-0.05, -0.04, 0.05, 0.93, 1.15]]) {
-    s0.paint([k, k, k]).tube([x, 0, z], [x * 1.04, l, z * 1.04], R * 1.06, R * 0.96, 7);
+  for (const [x, z, R, l, k] of [[0, 0.07, 0.066, 1, 0.9], [0.105, 0.06, 0.06, 0.93, 1.15], [-0.108, 0.064, 0.062, 0.97, 1], [0.055, -0.062, 0.066, 1.03, 0.75], [-0.062, -0.058, 0.064, 0.9, 1.2], [0.13, -0.05, 0.045, 0.98, 0.85]]) {
+    s0.paint([k, k, k]).tube([x, 0, z], [x * 1.05, l, z * 1.05], R * 1.05, R * 0.94, 6);
   }
   const geo = s0.build();
 
@@ -183,14 +185,14 @@ function toronMesh(light: LightUniforms, skins: THREE.Texture): THREE.InstancedM
   const im = new THREE.InstancedMesh(geo, propMaterial(light, skins), list.length);
   const up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3(), q = new THREE.Quaternion(), spin = new THREE.Quaternion();
   const m = new THREE.Matrix4(), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color();
-  const grey = new THREE.Color(0.36, 0.29, 0.22);
+  const grey = new THREE.Color(0.2, 0.15, 0.108);
   list.forEach((t, i) => {
     d.set(...t.d).normalize();
-    q.setFromUnitVectors(up, d).multiply(spin.setFromAxisAngle(up, r() * 6.28));
-    m.compose(p.set(...t.p), q, s.set(1, t.len, 1));
+    q.setFromUnitVectors(up, d).multiply(spin.setFromAxisAngle(up, (r() - 0.5) * 0.5));
+    m.compose(p.set(...t.p), q, s.set(0.92 + r() * 0.2, t.len * 1.18, 0.92 + r() * 0.2));
     im.setMatrixAt(i, m);
     // du bois frais au bois grisé par le soleil
-    im.setColorAt(i, c.setRGB(0.25, 0.165, 0.1).lerp(grey, r()));
+    im.setColorAt(i, c.setRGB(0.1, 0.058, 0.034).lerp(grey, r() ** 1.5));
   });
   im.castShadow = im.receiveShadow = true;
   im.name = "torons";

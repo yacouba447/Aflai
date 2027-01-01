@@ -45,20 +45,40 @@ def straw(count, lmin, lmax, width):
     return m
 
 
-def cracks(cells, w):
+def cracks(cells, w, warp=9):
     """Craquelures de séchage : arêtes d'un Voronoï tuilable déformé."""
-    pts = rng.uniform(0, S, (cells, 2))
-    wx, wy = noise(3, 40, 1.4) * 9, noise(3, 40, 1.4) * 9
+    wx, wy = noise(3, 40, 1.4) * warp, noise(3, 40, 1.4) * warp
     yy, xx = np.mgrid[0:S, 0:S]
     d1 = np.full((S, S), 1e9)
     d2 = d1.copy()
-    for px, py in pts:
-        dx = np.abs(xx + wx - px) % S
-        dy = np.abs(yy + wy - py) % S
+    # un point ne compte que dans son voisinage : fenêtre repliée aux bords
+    n = round(np.sqrt(cells))
+    R = min(S // 2, int(S / n * 2.3 + warp * 3))
+    off = np.arange(-R, R)
+    # une graine par case, décalée : mailles irrégulières mais sans trou
+    for px, py in ((np.array(ij) + rng.uniform(0.02, 0.98, 2)) * S / n for ij in np.ndindex(n, n)):
+        at = np.ix_((int(py) + off) % S, (int(px) + off) % S)
+        dx, dy = np.abs(xx[at] + wx[at] - px) % S, np.abs(yy[at] + wy[at] - py) % S
         d = np.hypot(np.minimum(dx, S - dx), np.minimum(dy, S - dy))
-        d2 = np.where(d < d1, d1, np.minimum(d2, d))
-        d1 = np.minimum(d1, d)
+        a, b = d1[at], d2[at]
+        d2[at] = np.where(d < a, a, np.minimum(b, d))
+        d1[at] = np.minimum(a, d)
     return 1 - smooth(d2 - d1, 0, w)
+
+
+def stamp(count, length, width):
+    """Empreintes : ovales allongés, orientés au hasard, au bord adouci."""
+    m = np.zeros((S, S))
+    R = int(length)
+    oy, ox = np.mgrid[-R:R, -R:R]
+    for _ in range(count):
+        cx, cy, a, k = *rng.uniform(0, S, 2).astype(int), rng.uniform(0, np.pi), rng.uniform(0.75, 1.1)
+        u, v = (ox * np.cos(a) + oy * np.sin(a)) / (length / 2 * k), (-ox * np.sin(a) + oy * np.cos(a)) / (width / 2 * k)
+        # talon plus étroit que la plante
+        d = (np.abs(u) ** 3.2 + np.abs(v * (1.12 - 0.22 * u)) ** 2.4) ** 0.36
+        at = np.ix_((cy + np.arange(-R, R)) % S, (cx + np.arange(-R, R)) % S)
+        m[at] = np.maximum(m[at], (1 - smooth(d, 0.55, 1.1)) * rng.uniform(0.35, 1))
+    return m
 
 
 def save(name, rgb, srgb=False):
@@ -96,47 +116,54 @@ def lay(base, mask, c, a):
     return base * (1 - (mask * a)[..., None]) + c * (mask * a)[..., None]
 
 
-# ─── Enduit de banco (murs) : passes de main, craquelures, paille ───
+# ─── Enduit de banco (murs) : passes de main, peau craquelée fin, paille ───
 if not ONLY or "banco" in ONLY:
-    hand = noise(3, 16, 1.2, ax=2.4, ay=1.0)      # l'enduit s'étale à l'horizontale
-    swipe = noise(14, 70, 0.9, ax=2.2, ay=0.35)   # traces des doigts
+    hand = noise(3, 14, 1.1, ax=1.5, ay=1.0)      # l'enduit se pose à la poignée
+    lump = noise(12, 52, 0.9, ax=1.3, ay=0.8)     # bosses de 5 à 20 cm laissées par la paume
+    swipe = noise(20, 90, 0.9, ax=2.4, ay=0.4)    # traces des doigts
     grain = noise(70, 460, 0.45)
-    pits = smooth(noise(45, 170, 0.8), 1.5, 2.3)  # trous laissés par la paille
+    pits = smooth(noise(45, 170, 0.8), 1.7, 2.5)  # trous laissés par la paille
     grit = smooth(noise(80, 280, 0.5), 1.6, 2.5)  # gravillons
-    st = blur(straw(2600, 14, 60, 1), 0.8)
+    st = blur(straw(3400, 10, 42, 1), 0.7)
     st = np.clip(st / st.max() * 2.4, 0, 1)
-    # grandes fissures de retrait (3e2aebdf) et peau craquelée par plaques (63d797a4)
-    long = cracks(34, 3.2) * smooth(noise(2, 6, 1), -0.5, 0.7)
-    skin = cracks(620, 2.6) * smooth(noise(2, 6, 1), 0.1, 1.1)
-    ck = np.maximum(long, skin * 0.8)
+    # peau craquelée, mailles de 4 à 9 cm (63d797a4, acf02dd6) ; rares fentes longues
+    zone = smooth(noise(2, 7, 1), -0.5, 0.9)
+    skin = np.maximum(cracks(1500, 2.2, 1.6) * 0.8, cracks(420, 3.0, 2.6)) * zone * smooth(noise(6, 26, 0.8), -1.3, 0.3)
+    long = cracks(16, 2.4, 10) * smooth(noise(3, 9, 1), 0.2, 1.1)
+    ck = np.maximum(skin * 0.75, long)
     lip = blur(ck, 5) - blur(ck, 1.2)             # la plaque se relève au bord
-    h = hand * 0.5 + swipe * 0.2 + grain * 0.17 - pits * 0.9 + grit * 0.75 + st * 0.5 - blur(ck, 0.8) * 2.2 + lip * 0.8
-    a = np.ones((S, S, 3)) * col(201, 172, 134)
-    a *= (1 + noise(2, 10, 1.1) * 0.02 + swipe * 0.022 + grain * 0.05)[..., None]
-    a = lay(a, smooth(noise(3, 18, 1), 0.4, 2), col(184, 150, 110), 0.2)
-    a = lay(a, st, col(224, 204, 164), 0.42)
-    a = lay(a, grit, col(150, 128, 102), 0.5)
-    a = lay(a, pits, col(122, 94, 66), 0.6)
-    a = lay(a, blur(ck, 0.7), col(98, 72, 48), 0.72)
-    pack("banco", h, a, 0.8, hand * 0.34)
+    h = hand * 0.5 + lump * 0.27 + swipe * 0.08 + grain * 0.17 - pits * 0.7 + grit * 0.7 + st * 0.45 - blur(ck, 0.8) * 1.5 + lip * 0.7
+    a = np.ones((S, S, 3)) * col(199, 171, 134)
+    a *= (1 + noise(2, 10, 1.1) * 0.016 + lump * 0.016 + swipe * 0.01 + grain * 0.05)[..., None]
+    a = lay(a, smooth(noise(3, 18, 1), 0.4, 2), col(176, 148, 114), 0.2)
+    a = lay(a, st, col(222, 203, 166), 0.34)
+    a = lay(a, grit, col(150, 128, 102), 0.45)
+    a = lay(a, pits, col(132, 104, 76), 0.5)
+    a = lay(a, blur(ck, 0.7), col(118, 92, 66), 0.5)
+    pack("banco", h, a, 0.8, hand * 0.4)
 
-# ─── Terre battue et sable (sols) : cailloux, empreintes, brins ───
+# ─── Terre battue et sable (sols) : gravier, empreintes, brins ───
 if not ONLY or "sol" in ONLY:
     rng = np.random.default_rng(1240)
-    rip = noise(4, 22, 1.2, ax=1.5)
+    rip = noise(4, 22, 1.2, ax=1.3)
+    tread = noise(16, 60, 0.8)                     # terre remuée, tassée
     g2 = noise(50, 400, 0.6)
-    peb = smooth(noise(30, 110, 0.6), 1.75, 2.35)
+    peb = smooth(noise(40, 120, 0.6), 1.85, 2.4)
+    fine = smooth(noise(120, 400, 0.4), 1.7, 2.5)  # gravier fin
     rim = np.clip(blur(peb, 4) * 1.6 - peb, 0, 1)  # le sable se creuse autour
-    foot = smooth(noise(8, 24, 1.0), 0.8, 1.9)
-    bits = blur(straw(900, 5, 26, 1), 0.7)
+    foot = np.maximum(stamp(26, 62, 24), stamp(60, 17, 13) * 0.8)  # pas et sabots
+    berm = np.clip(blur(foot, 5) - foot, 0, 1)
+    bits = blur(straw(700, 4, 22, 1), 0.7)
     bits = np.clip(bits / bits.max() * 2.4, 0, 1)
-    h = rip * 0.4 + g2 * 0.17 + peb * 2.0 - rim * 0.8 - foot * 0.7 + bits * 0.5
-    a = np.ones((S, S, 3)) * col(205, 177, 139)
-    a *= (1 + noise(2, 12, 1) * 0.03 + g2 * 0.055)[..., None]
-    a = lay(a, foot, col(184, 152, 114), 0.35)
-    a = lay(a, rim, col(150, 120, 88), 0.5)
-    a = lay(a, peb, col(168, 146, 120), 0.7)
-    a = lay(a, peb * smooth(noise(20, 60, 0.5), 0.2, 0.6), col(112, 92, 76), 0.6)
-    a = lay(a, bits, col(226, 205, 160), 0.6)
-    pack("sol", h, a, 0.8)
+    h = rip * 0.4 + tread * 0.11 + g2 * 0.16 + peb * 1.5 + fine * 0.5 - rim * 0.6 - foot * 1.0 + berm * 1.2 + bits * 0.4
+    a = np.ones((S, S, 3)) * col(202, 170, 133)
+    a *= (1 + noise(2, 12, 1) * 0.018 + tread * 0.022 + g2 * 0.05)[..., None]
+    a = lay(a, foot, col(182, 148, 112), 0.28)
+    a = lay(a, berm, col(216, 188, 152), 0.5)
+    a = lay(a, fine, col(150, 122, 96), 0.45)
+    a = lay(a, fine * smooth(noise(20, 90, 0.5), 0.3, 0.9), col(228, 208, 178), 0.6)
+    a = lay(a, rim, col(158, 126, 94), 0.4)
+    a = lay(a, peb, col(174, 148, 122), 0.7)
+    a = lay(a, bits, col(222, 200, 156), 0.5)
+    pack("sol", h, a, 0.8, rip * 0.3)
 print("textures ok")

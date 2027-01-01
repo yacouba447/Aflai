@@ -70,9 +70,11 @@ export function pebbles(): THREE.InstancedMesh {
       x = a[0] + (b[0] - a[0]) * t - ((b[1] - a[1]) / L) * out; z = a[1] + (b[1] - a[1]) * t + ((b[0] - a[0]) / L) * out;
     }
     const s = 0.006 + 0.034 * r() ** 4 + 0.006 * r();
-    o.position.set(x, TOWN_Y + s * 0.25, z); o.rotation.set(r(), r() * 6.283, r()); o.scale.setScalar(s); o.updateMatrix();
+    o.position.set(x, TOWN_Y + s * 0.25, z); o.rotation.set(r(), r() * 6.283, r()); i % 4 === 3 ? o.scale.set(0.05 + r() * 0.1, 0.003, 0.003 + r() * 0.004) : o.scale.setScalar(s);
+    if (i % 4 === 3) o.rotation.set(0, o.rotation.y, 0); // brin de paille, brindille
+    o.updateMatrix();
     im.setMatrixAt(i, o.matrix);
-    im.setColorAt(i, c.setRGB(0.66, 0.53, 0.4).multiplyScalar(0.55 + r() * 0.75));
+    im.setColorAt(i, i % 4 === 3 ? c.setRGB(0.5, 0.37, 0.2).multiplyScalar(0.3 + r() * 0.9) : c.setRGB(0.52, 0.37, 0.25).multiplyScalar(0.7 + r() * 0.8));
   }
   im.receiveShadow = true;
   im.name = "cailloux";

@@ -14,7 +14,7 @@ import { standalone } from "../device";
 
 const enc = (sky: number, bounce: number) => [Math.sqrt(sky), Math.sqrt(bounce), Math.sqrt(bounce), Math.sqrt(bounce)];
 const WOOD = [0x5f4c3a, 0x6c5846, 0x4a3a2c, 0x3f5a52, 0x4d6470].map((c) => rgb(c));
-const DARK = rgb(0x1c130c), FRAME = rgb(0x75624e), CLAY = rgb(0x8f7154);
+const DARK = rgb(0x1c130c), FRAME = rgb(0x75624e), CLAY = rgb(0x6f563f);
 
 /** Un corps de bâtiment : murs évasés au pied, acrotère arrondi, terrasse. */
 function mass(s: Shape, q: Pt[], y0: number, y1: number, near: boolean) {
@@ -83,8 +83,8 @@ function nobleFront(m: Shape, f: Wall, h: number) {
 function house(p: Parcel, m: Shape, w: Shape) {
   const r = rng(9000 + p.id), near = p.d < 46, y = TOWN_Y;
   // du gris du crépi ancien à l'ocre du crépi frais
-  const v = 0.84 + r() * 0.26, warm = r();
-  m.extra = [v * (0.98 + warm * 0.06), v * (0.95 - warm * 0.03), v * (0.92 - warm * 0.16)];
+  const v = 0.74 + r() * 0.36, warm = r();
+  m.extra = [v * (0.96 + warm * 0.09), v * (0.95 - warm * 0.04), v * (0.95 - warm * 0.17)];
   for (const b of p.volumes) mass(m, b.q, y + b.base, y + b.h, near);
 
   p.open.forEach((open, i) => {
@@ -131,13 +131,9 @@ function ground(): THREE.BufferGeometry {
   for (const z of axis) for (const x of axis) {
     const rad = Math.hypot(x, z), d = outside(x, z), t = Math.atan2(z, x);
     const plain = THREE.MathUtils.smoothstep(rad, 225 + 14 * Math.sin(3 * t + 1), 290);
-    const patch = wobble(x * 0.021, 0, z * 0.021), wet = THREE.MathUtils.smoothstep(wobble(x * 0.0045 + 2, 1, z * 0.0062), 0.12, 0.3) * plain * THREE.MathUtils.smoothstep(rad, 330, 460);
-    const worn = 0.06 * wobble(x * 0.09, 0, z * 0.09) - 0.05 * wobble(x * 0.31, 2, z * 0.27);
-    let c: V3 = [1.0 + worn, 0.95 + worn, 0.88 + worn];
-    const field: V3 = patch > 0.05 ? [0.62, 0.72, 0.4] : [0.92, 0.88, 0.66];
-    c = c.map((a, i) => { const b = a + (field[i] - a) * plain; return b + ([0.62, 0.8, 0.95][i] - b) * wet; }) as V3;
+    const worn = (1 - plain) * (0.06 * wobble(x * 0.09, 0, z * 0.09) - 0.05 * wobble(x * 0.31, 2, z * 0.27));
+    s.extra = [0.99 + worn, 0.9 + worn, 0.82 + worn];
     s.color = enc(d > 1 && !plain ? 0.62 : 1, d > 1 && !plain ? 0.2 : 0.02);
-    s.extra = c;
     s.v(x, TOWN_Y, z);
   }
   for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {

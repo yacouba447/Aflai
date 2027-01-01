@@ -61,13 +61,16 @@ export function buildClouds() {
         float blue = smoothstep(0.05, 0.8, up) * 0.66 * (1.0 - glow * 0.6);
         vec3 white = uSun * mix(0.62, 1.12, max(lit, 1.0 - body)) * (1.0 + glow * 0.5);
         vec3 col = mix(vec3(0.1, 0.27, 0.6), white, cloud / max(max(blue, cloud), 1e-3));
-        float a = max(blue, cloud), dust = exp(-up * 9.0) * 0.8;
-        col = mix(col, uHaze, dust / max(max(a, dust), 1e-3)); a = max(a, dust);
+        float a = max(blue, cloud), dust = exp(-up * 9.0);
         // la nuit, un indigo profond que la ville éclaircit à peine à l'horizon
         vec3 dark = mix(vec3(0.03, 0.036, 0.07), vec3(0.008, 0.012, 0.035), smoothstep(0.0, 0.6, up));
         gl_FragColor = vec4(mix(dark, col, uDay), mix(1.0, a, uDay));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        // la brume de three.js s'ajoute après le rendu des couleurs : même ordre ici,
+        // sinon une ligne sépare la plaine du ciel
+        a = gl_FragColor.a;
+        gl_FragColor = vec4(mix(gl_FragColor.rgb, uHaze, dust / max(max(a, dust), 1e-3)), max(a, dust));
       }`,
   });
   mat.addEventListener("dispose", () => uniforms.tN.value.dispose());
@@ -76,12 +79,13 @@ export function buildClouds() {
   mesh.renderOrder = -0.5;
   return {
     mesh,
+    noise: uniforms.tN.value,
     tick: (dt: number) => { uniforms.uTime.value += dt; },
     onTime: (sky: SkyRig) => {
-      uniforms.uDay.value = THREE.MathUtils.smoothstep(sky.sunDir.y, -0.05, 0.3);
+      uniforms.uDay.value = THREE.MathUtils.smoothstep(sky.sunDir.y, -0.16, 0.1);
       uniforms.uSun.value.copy(sky.sunColor).lerp(new THREE.Color(1, 1, 1), 0.45);
       uniforms.uDir.value.copy(sky.sunDir);
-      uniforms.uHaze.value.copy(sky.haze);
+      uniforms.uHaze.value.copy(sky.haze).convertLinearToSRGB();
     },
   };
 }

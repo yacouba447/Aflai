@@ -22,6 +22,8 @@ export interface LightUniforms {
   uTime: { value: number };
   /** Usure du sol (ground.ts) : R ombre portée au pied, V litière, B passage. */
   tGround: { value: THREE.Texture | null };
+  /** Bruit large (clouds.ts) : taches, reprises d'enduit, coulures, cultures. */
+  tNoise: { value: THREE.Texture | null };
 }
 
 interface Look { tint: number; tile: number; bump: number; ground: boolean; tinted?: boolean }
@@ -32,7 +34,7 @@ const LOOKS: Record<Surface, Look> = {
   terre_cuite: { tint: 0xd98e62, tile: 1.6, bump: 0.5, ground: false },
   sol: { tint: 0xffffff, tile: 3.4, bump: 1, ground: true },
   salle: { tint: 0xf2e6d4, tile: 3, bump: 0.7, ground: true },
-  bois: { tint: 0xa08c78, tile: 0.7, bump: 0.8, ground: false },
+  bois: { tint: 0x8a7d70, tile: 0.7, bump: 0.8, ground: false },
   ville: { tint: 0xffffff, tile: 3.1, bump: 1.1, ground: false, tinted: true },
   terrain: { tint: 0xffffff, tile: 4.2, bump: 1.2, ground: true, tinted: true },
 };
@@ -50,7 +52,7 @@ export interface BancoMaps { bancoC: THREE.Texture; bancoN: THREE.Texture; solC:
 
 export function surfaceMaterial(kind: Surface, maps: BancoMaps, light: LightUniforms, toLocal: THREE.Matrix3, aisles: number[]): THREE.MeshStandardMaterial {
   // murs et piliers de la salle : clairs en bas, ocre au-dessus (1c6016dc)
-  const look = LOOKS[kind], lime = kind === "interieur" || kind === "banco";
+  const look = LOOKS[kind], terrace = kind === "sol", lime = kind === "interieur" || kind === "banco", walls = kind === "banco" || kind === "ville" || terrace;
   const m = new THREE.MeshStandardMaterial({ color: look.tint, roughness: 0.96, metalness: 0, vertexColors: true });
   // les deux faces portent ombre : sinon le soleil fuit sous la toiture
   m.shadowSide = THREE.DoubleSide;
@@ -58,10 +60,13 @@ export function surfaceMaterial(kind: Surface, maps: BancoMaps, light: LightUnif
   // les textures passent par des uniformes : à libérer avec la matière
   m.addEventListener("dispose", () => Object.values(maps).forEach((t: THREE.Texture) => t.dispose()));
   m.customProgramCacheKey = () => m.name;
+  // le flanc de la terrasse est un mur : même enduit que le parapet
+  const wallC = terrace ? "tCw" : "tC", wallN = terrace ? "tNw" : "tN";
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, light, {
       tC: { value: look.ground ? maps.solC : maps.bancoC },
       tN: { value: look.ground ? maps.solN : maps.bancoN },
+      ...(terrace && { tCw: { value: maps.bancoC }, tNw: { value: maps.bancoN } }),
       uToLocal: { value: toLocal },
       uTile: { value: 1 / look.tile },
       uBump: { value: look.bump },
@@ -76,7 +81,7 @@ export function surfaceMaterial(kind: Surface, maps: BancoMaps, light: LightUnif
       .replace("#include <common>", `#include <common>
         uniform sampler2D tC; uniform sampler2D tN;
         uniform mat3 uToLocal; uniform float uTile; uniform float uBump;
-        uniform vec3 uSunW; uniform vec3 uSunCol; uniform float uAisles[10]; uniform sampler2D tGround;
+        uniform vec3 uSunW; uniform vec3 uSunCol; uniform float uAisles[10]; uniform sampler2D tGround; uniform sampler2D tNoise;${terrace ? " uniform sampler2D tCw; uniform sampler2D tNw;" : ""}
         varying vec3 vLP; varying vec3 vLN; ${look.tinted ? "varying vec3 vTint;" : ""}`)
       .replace("#include <map_fragment>", `
         vec3 bN = normalize(vLN);
@@ -89,13 +94,13 @@ export function surfaceMaterial(kind: Surface, maps: BancoMaps, light: LightUnif
         // la plupart des pixels ne regardent qu'un axe : on ne lit que celui-là
         vec3 cx = vec3(0.0), cy = vec3(0.0), cz = vec3(0.0);
         vec4 nx = vec4(0.5), ny = vec4(0.5), nz = vec4(0.5);
-        if (bW.x > 0.0) { cx = textureGrad(tC, bP.zy, dX.zy, dY.zy).rgb; nx = textureGrad(tN, bP.zy, dX.zy, dY.zy); }
+        if (bW.x > 0.0) { cx = textureGrad(${wallC}, bP.zy, dX.zy, dY.zy).rgb; nx = textureGrad(${wallN}, bP.zy, dX.zy, dY.zy); }
         if (bW.y > 0.0) { cy = textureGrad(tC, bP.xz, dX.xz, dY.xz).rgb; ny = textureGrad(tN, bP.xz, dX.xz, dY.xz); }
-        if (bW.z > 0.0) { cz = textureGrad(tC, bP.xy, dX.xy, dY.xy).rgb; nz = textureGrad(tN, bP.xy, dX.xy, dY.xy); }
+        if (bW.z > 0.0) { cz = textureGrad(${wallC}, bP.xy, dX.xy, dY.xy).rgb; nz = textureGrad(${wallN}, bP.xy, dX.xy, dY.xy); }
         ${lime ? `
         // badigeon de chaux : il bouche les fissures jusqu'à l'imposte
         float lime = (1.0 - smoothstep(4.3, 5.6, vLP.y))${kind === "banco" ? " * (1.0 - smoothstep(0.03, 0.1, vColor.r * vColor.r)) * step(0.0, vLP.y)" : ""};
-        vec3 paint = vec3(0.80, 0.735, 0.63);
+        vec3 paint = vec3(0.82, 0.725, 0.565);
         cx = mix(cx, paint * (0.86 + 0.2 * dot(cx, vec3(0.75))), lime * 0.88); cy = mix(cy, paint * (0.86 + 0.2 * dot(cy, vec3(0.75))), lime * 0.88); cz = mix(cz, paint * (0.86 + 0.2 * dot(cz, vec3(0.75))), lime * 0.88);
         nx = mix(nx, vec4(0.5), lime * 0.6); ny = mix(ny, vec4(0.5), lime * 0.6); nz = mix(nz, vec4(0.5), lime * 0.6);` : ""}
         vec3 bC = cx * bW.x + cy * bW.y + cz * bW.z;
@@ -108,43 +113,63 @@ export function surfaceMaterial(kind: Surface, maps: BancoMaps, light: LightUnif
           nx.xy += tilt; ny.xy += tilt; nz.xy += tilt;
           bC *= 1.0 + (fine.b - 0.5) * 0.45 * close;
         }
+        ${kind === "bois" ? "bC = mix(bC, vec3(dot(bC, vec3(0.33))), 0.45);" : ""}
         // variations larges : sans elles, la répétition de la tuile se voit
-        float big = texture2D(tN, vec2(vLP.x + vLP.z * 0.7, vLP.y * 1.4 + vLP.z * 0.3) * 0.043).b
-                  + texture2D(tN, vec2(vLP.z - vLP.x * 0.4, vLP.y + vLP.x * 0.5) * 0.017).b - 1.0;
-        bC *= 1.0 + big * 0.2;
-        ${kind === "banco" ? `
-        // coulures de pluie sur les murs, pied de mur assombri par les éclaboussures
-        float wall = 1.0 - bW.y;
-        float run = texture2D(tN, vec2((vLP.x + vLP.z) * 0.21, vLP.y * 0.012)).b;
-        bC *= 1.0 - wall * smoothstep(0.45, 0.72, run) * 0.1;
-        bC *= mix(vec3(0.9, 0.87, 0.84), vec3(1.0), smoothstep(-0.1, 1.5, vLP.y + big * 1.2 + step(vLP.y, -0.2) * 3.0));` : ""}
+        vec2 wide = bN.y > 0.7 ? vLP.xz : vec2(vLP.x + vLP.z * 0.7, vLP.y * 1.3 + vLP.z * 0.3);
+        vec4 m1 = texture2D(tNoise, wide * 0.027), m2 = texture2D(tNoise, wide.yx * 0.11 + 0.3);
+        float big = (m1.r - 0.5) * 1.1 + (m2.r - 0.5) * 0.9, wall = 1.0 - smoothstep(0.35, 0.75, bN.y);
+        bC *= 1.0 + big * 0.24;
+        ${terrace ? "bC *= mix(vec3(1.0), vec3(0.9, 0.83, 0.74), wall);" : ""}
+        ${walls ? `
+        // crépi frais, ocre ; crépi lavé, gris. Les reprises ont un bord net (acf02dd6)
+        bC *= mix(vec3(0.95, 0.965, 0.99), vec3(1.05, 0.99, 0.89), smoothstep(0.34, 0.66, m1.g));
+        float mend = smoothstep(0.585, 0.61, m2.g * 0.7 + m1.r * 0.3 + (m2.b - 0.5) * 0.12);
+        bC *= 1.0 - mend * ${kind === "ville" ? "0.15" : "0.07"};
+        // coulures grises laissées par la pluie, sous les crêtes et les torons
+        float run = texture2D(tNoise, vec2((vLP.x + vLP.z) * 0.23, vLP.y * 0.011 + 0.2)).r;
+        bC *= mix(vec3(1.0), vec3(0.74, 0.75, 0.78), wall * smoothstep(0.52, 0.8, run) * ${kind === "ville" ? "0.85" : "0.6"});
+        // pied de mur : éclaboussures, puis la terre du sol qui remonte
+        float base = vLP.y + big * 0.6 ${kind === "ville" ? "+ 3.0" : "+ 3.0 * step(vLP.y, -0.12) + 9.0 * step(-0.12, vLP.y) * step(0.0, max(abs(vLP.x) - 30.0, vLP.z - 29.0))"};
+        bC *= mix(vec3(0.8, 0.76, 0.72), vec3(1.0), smoothstep(-0.1, 1.3, base));
+        bC = mix(vec3(0.5, 0.34, 0.215), bC, smoothstep(-0.12, 0.34, base) * 0.6 + 0.4);` : ""}
         ${kind === "ville" ? `
-        // coulures sous les gargouilles, pied de mur rongé et assombri
-        float run = texture2D(tN, vec2((vLP.x + vLP.z) * 0.17, vLP.y * 0.02)).b;
-        bC *= 1.0 - (1.0 - bW.y) * smoothstep(0.42, 0.7, run) * 0.16;
-        bC *= mix(vec3(0.8, 0.76, 0.72), vec3(1.0), smoothstep(-3.0, -1.9, vLP.y + big * 1.3));` : ""}
+        // terrasses : terre tassée, plus grise, tachée par l'eau qui stagne
+        bC = mix(bC * vec3(0.8, 0.78, 0.77) * (1.0 - 0.3 * smoothstep(0.52, 0.64, m2.r)), bC, wall);` : ""}
         ${kind === "terrain" ? `
-        // une seconde lecture, plus large, casse la répétition de la tuile
-        vec3 wide = texture2D(tC, vec2(vLP.x * 0.8 - vLP.z * 0.6, vLP.x * 0.6 + vLP.z * 0.8) * 0.031).rgb;
-        bC = mix(bC, wide, 0.25) * (1.0 + big * 0.35);
+        // sable meuble clair, terre tassée plus rouge
+        float loose = smoothstep(0.4, 0.64, m2.r * 0.55 + m1.g * 0.45 + (m2.b - 0.5) * 0.25);
+        bC *= mix(vec3(0.84, 0.78, 0.74), vec3(1.07, 1.06, 1.05), loose);
         // pied des murs, litière sous les arbres, sable tassé des passages
-        vec3 use = texture2D(tGround, vLP.xz / 240.0 + 0.5).rgb;
+        vec3 use = max(texture2D(tGround, vLP.xz / 240.0 + 0.5).rgb, vec3(step(119.0, max(abs(vLP.x), abs(vLP.z)))));
         float crumbs = texture2D(tN, vLP.xz * 0.83).b;
         bC = mix(bC, vec3(0.2, 0.15, 0.09), (1.0 - use.g) * smoothstep(0.35, 0.7, crumbs + (1.0 - use.g) * 0.3) * 0.75);
         bC *= mix(vec3(1.0), vec3(1.1, 1.08, 1.05), 1.0 - use.b);
-        float foot = use.r;` : ""}
+        float foot = use.r;
+        // la plaine du Bani : chaumes, bourgoutières, bosquets, bras d'eau (3da166f2)
+        float rad = length(vLP.xz), plain = smoothstep(228.0, 275.0, rad + (m1.r - 0.5) * 90.0);
+        if (plain > 0.0) {
+          vec4 f1 = texture2D(tNoise, vLP.xz * 0.00061), f2 = texture2D(tNoise, vLP.zx * 0.0037 + 0.4);
+          vec3 field = mix(vec3(0.50, 0.38, 0.23), vec3(0.30, 0.29, 0.13), smoothstep(0.44, 0.58, f1.g * 0.6 + f2.r * 0.4));
+          field = mix(field, vec3(0.085, 0.10, 0.045), smoothstep(0.6, 0.68, f2.b * 0.5 + f2.r * 0.3 + f1.r * 0.2));
+          float wet = smoothstep(0.55, 0.566, f1.r + (f2.r - 0.5) * 0.06) * smoothstep(340.0, 460.0, rad);
+          bC = mix(bC, mix(field * (0.85 + 0.5 * f2.r), vec3(0.34, 0.40, 0.45), wet), plain);
+        }` : ""}
         ${kind === "salle" ? `
         // nattes déroulées dans les allées (photo 1c6016dc)
         float mat0 = 9.0;
         for (int i = 0; i < 10; i++) mat0 = min(mat0, abs(vLP.z - uAisles[i]));
         float edge = 0.62 + 0.03 * sin(vLP.x * 1.7);
-        float piece = step(0.02, abs(fract(vLP.x / 3.1) - 0.5) - 0.0);
-        float onMat = (1.0 - smoothstep(edge - 0.02, edge, mat0)) * piece;
-        float weave = 0.8 + 0.2 * sin(vLP.x * 210.0) * sin(vLP.z * 210.0);
-        float id = floor(vLP.x / 3.1 + 0.5);
-        vec3 matC = mix(vec3(0.26, 0.40, 0.66), vec3(0.62, 0.52, 0.38), step(0.5, fract(id * 0.618)));
-        matC = mix(matC, matC * 2.1, step(0.75, fract(vLP.x * 1.3 + 0.25 * sin(vLP.z * 9.0))) * 0.6);
-        bC = mix(bC, matC * weave * (0.85 + big), onMat * 0.92);` : ""}
+        float along = abs(fract(vLP.x / 2.1) - 0.5), onMat = (1.0 - smoothstep(edge - 0.012, edge, mat0)) * step(0.008, 0.5 - along);
+        float id = floor(vLP.x / 2.1), pick = fract(id * 0.618), fade = 1.0 / (1.0 + length(vViewPosition) * 0.25);
+        // tapis usés : champ bleu, bordure, rayures tissées ; quelques nattes de paille
+        vec3 matC = pick < 0.68 ? mix(vec3(0.05, 0.10, 0.25), vec3(0.11, 0.17, 0.33), fract(id * 0.37)) : vec3(0.36, 0.27, 0.16);
+        float rim = min(edge - mat0, (0.5 - along) * 2.1);
+        matC *= 1.0 + 1.3 * smoothstep(0.05, 0.058, rim) * (1.0 - smoothstep(0.085, 0.093, rim));
+        float bars = smoothstep(0.15, 0.4, sin(along * 2.1 * 21.0) * sin(along * 2.1 * 6.7 + 1.0)) * step(0.13, rim);
+        matC = mix(matC, pick < 0.68 ? vec3(0.19, 0.25, 0.36) : vec3(0.22, 0.10, 0.06), bars * 0.5);
+        matC *= 1.0 + 0.25 * sin(vLP.x * 420.0) * sin(vLP.z * 420.0) * fade;
+        matC = mix(matC, vec3(0.34, 0.26, 0.18), 0.22 + 0.5 * smoothstep(0.45, 0.75, m2.r)); // poussière des pas
+        bC = mix(bC, matC, onMat * 0.95);` : ""}
         diffuseColor.rgb *= bC${look.tinted ? " * vTint" : ""};`)
       // vColor porte la lumière cuite : elle ne teinte pas la matière
       .replace("#include <color_fragment>", "")
@@ -162,7 +187,7 @@ export function surfaceMaterial(kind: Surface, maps: BancoMaps, light: LightUnif
         float sky = vColor.r * vColor.r;
         sky = max(sky < 0.16 ? 0.16 * pow(sky / 0.16, 0.4) : sky, 0.02);
         sky *= 1.0 + 0.3 * (1.0 - smoothstep(0.35, 0.95, sky)); // rebonds du sol clair
-        vec3 bounced = vColor.gba * vColor.gba * 0.5;
+        vec3 bounced = vColor.gba * vColor.gba * ${kind === "bois" ? "0.25" : "0.5"};
         float small = (0.66 + 0.6 * cav)${kind === "terrain" ? " * foot" : ""};
         reflectedLight.indirectDiffuse *= sky * small * mix(vec3(1.05, 1.0, 0.9), vec3(1.0), clamp(sky * 1.6, 0.0, 1.0));
         reflectedLight.indirectDiffuse += BRDF_Lambert(diffuseColor.rgb) * uSunCol * vec3(1.08, 1.0, 0.86) * dot(bounced, uSunW) * small;
@@ -191,7 +216,7 @@ export function propMaterial(light: LightUniforms, skins: THREE.Texture | null, 
   m.customProgramCacheKey = () => `djenne-mat-${lamps}-${leaf}`;
   if (skins) m.addEventListener("dispose", () => skins.dispose());
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uSunCol: light.uSunCol, uNight: light.uNight, uTime: light.uTime, tSkin: { value: skins } });
+    Object.assign(sh.uniforms, { uSunCol: light.uSunCol, uSunW: light.uSunW, uNight: light.uNight, uTime: light.uTime, tSkin: { value: skins } });
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", `#include <common>\n${leaf ? "uniform float uTime;" : "attribute vec3 skin; varying vec3 vSkin;"}`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>\n${leaf ? `
@@ -199,10 +224,14 @@ export function propMaterial(light: LightUniforms, skins: THREE.Texture | null, 
         vec3 at = (instanceMatrix * vec4(position, 1.0)).xyz;
         transformed += vec3(sin(uTime * 1.7 + at.x * 1.3 + at.y), 0.6 * sin(uTime * 2.3 + at.z * 1.7), cos(uTime * 1.4 + at.z + at.y * 1.2)) * 0.035 * smoothstep(2.0, 6.0, position.y);` : "vSkin = skin;"}`);
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\nuniform vec3 uSunCol; uniform float uNight;\n${leaf ? "" : "uniform mediump sampler2DArray tSkin; varying vec3 vSkin;"}`)
+      .replace("#include <common>", `#include <common>\nuniform vec3 uSunCol, uSunW; uniform float uNight;\n${leaf ? "" : "uniform mediump sampler2DArray tSkin; varying vec3 vSkin;"}`)
       .replace("#include <color_fragment>", `
         float open = vColor.a; diffuseColor.rgb *= vColor.rgb;
-        ${leaf ? "float thin = 0.75;" : `
+        ${leaf ? `float thin = 0.75;
+        // au loin, la moyenne des feuilles et du vide viderait l'arbre et le noircirait
+        vec2 px = max(abs(dFdx(vMapUv)), abs(dFdy(vMapUv))) * 512.0;
+        diffuseColor.rgb /= clamp(diffuseColor.a, 0.25, 1.0);
+        diffuseColor.a *= 1.0 + 0.32 * max(0.0, log2(max(px.x, px.y)));` : `
         float layer = floor(vSkin.z + 0.5), thin = layer == 3.0 || layer > 6.5 ? 0.5 : 0.0;
         vec3 skinC = texture(tSkin, vec3(vSkin.xy, layer)).rgb;
         diffuseColor.rgb *= skinC * 1.68;`}
@@ -216,7 +245,7 @@ export function propMaterial(light: LightUniforms, skins: THREE.Texture | null, 
       .replace("#include <emissivemap_fragment>", lamps ? "totalEmissiveRadiance += lamp * uNight * vec3(1.0, 0.42, 0.11);" : "")
       .replace("#include <aomap_fragment>", `
         reflectedLight.indirectDiffuse *= open;
-        reflectedLight.indirectDiffuse += BRDF_Lambert(diffuseColor.rgb) * uSunCol * vec3(0.3, 0.26, 0.2) * open;
+        reflectedLight.indirectDiffuse += BRDF_Lambert(diffuseColor.rgb) * uSunCol * (uSunW.x + uSunW.y + uSunW.z) * vec3(0.3, 0.26, 0.2) * open;
         #if NUM_DIR_LIGHTS > 0
           ${leaf ? "reflectedLight.directSpecular *= 0.0;" : ""}
           reflectedLight.indirectDiffuse += BRDF_Lambert(diffuseColor.rgb${leaf ? " * vec3(1.25, 1.2, 0.45)" : ""}) * uSunCol * thin * max(dot(-normal, directionalLights[0].direction), 0.0);
