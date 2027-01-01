@@ -34,5 +34,5 @@ export const en: UIStrings = {
     "The banco holds the memory of the hands that laid it.",
     "Every year, the town rebuilds its walls of light.",
   ],
-  errors: { webgl: "Your browser cannot render 3D. Try a recent Chrome or Safari, or another device.", model: "The monument could not be loaded. Check your connection, then reload the page." },
+  errors: { retry: "Connection lost. Loading will resume where it stopped.", webgl: "Your browser cannot render 3D. Try a recent Chrome or Safari, or another device.", model: "The monument could not be loaded. Check your connection, then reload the page." },
 };

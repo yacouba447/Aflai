@@ -6,6 +6,30 @@
     <title>Aflai — Grande Mosquée de Djenné</title>
     <meta name="description" content="Tenez-vous devant la Grande Mosquée de Djenné, à toute heure du jour, où que vous soyez." />
     <meta name="theme-color" content="#141b3a" />
+    <script>
+      // Coupure pendant le chargement du programme ou du style : on le redemande.
+      // Le modèle et les textures ont leur propre reprise (src/net.ts).
+      (() => {
+        const root = document.documentElement, en = (new URLSearchParams(location.search).get("lang") || localStorage.getItem("aflai.lang") || navigator.language).slice(0, 2) !== "fr";
+        const say = (t) => { const p = document.getElementById("loading-phrase"); if (p && !root.dataset.boot) p.textContent = t; return p; };
+        addEventListener("error", (e) => {
+          const old = e.target, js = old.tagName === "SCRIPT", url = old.src || old.href;
+          if ((!js && old.rel !== "stylesheet") || !url.startsWith(location.origin)) return;
+          const n = Number(url.split("?r=")[1] || 0) + 1;
+          say(en ? "Connection lost. Trying again…" : "Connexion interrompue. On réessaie…");
+          const again = document.createElement(old.tagName);
+          for (const a of old.attributes) again.setAttribute(a.name, a.value);
+          // adresse différente : le navigateur a retenu l'échec de la première
+          again.setAttribute(js ? "src" : "href", url.split("?")[0] + "?r=" + n);
+          let t = 0;
+          const go = () => { clearTimeout(t); removeEventListener("online", go); old.replaceWith(again); };
+          t = setTimeout(go, Math.min(500 * 2 ** n, 10000));
+          addEventListener("online", go);
+        }, true);
+        // ni échec ni réponse : on laisse la main au visiteur
+        setTimeout(() => { const p = say(en ? "The connection is very slow. Tap here to try again." : "La connexion est très lente. Touchez ici pour réessayer."); if (p && !root.dataset.boot) p.onclick = () => location.reload(); }, 25000);
+      })();
+    </script>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

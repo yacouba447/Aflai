@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { download } from "../../net";
 
 /**
  * Matière « banco » : textures projetées selon les trois axes (aucun
@@ -40,7 +41,8 @@ const LOOKS: Record<Surface, Look> = {
 };
 
 export function loadTexture(loader: THREE.TextureLoader, url: string, srgb: boolean): Promise<THREE.Texture> {
-  return loader.loadAsync(url).then((t) => {
+  return download(url).then(async (blob) => {
+    const local = URL.createObjectURL(blob), t = await loader.loadAsync(local).finally(() => URL.revokeObjectURL(local));
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.anisotropy = srgb ? 4 : 2;

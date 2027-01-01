@@ -8,6 +8,7 @@ import { TOURS } from "./content/tours";
 import type { VrBoard } from "./scene/vr";
 import type { SiteData, Poi } from "./content/types";
 import { strings, getLang, setLang } from "./i18n";
+import { link } from "./net";
 import { Narrator } from "./narration";
 import { Player } from "./ui/player";
 import { Tour } from "./ui/tour";
@@ -51,12 +52,17 @@ function showToast(msg: string) {
 }
 
 // ─── Chargement : anneau ocre + phrases d'histoire (§8.3) ───
+// l'inline d'index.html surveille le démarrage : à partir d'ici, c'est gagné
+document.documentElement.dataset.boot = "1";
+loadingPhrase.onclick = null;
 let progress = 0;
 const phraseTimer = window.setInterval(() => {
+  if (link.down) return;
   const phrases = strings().loadingPhrases;
   loadingPhrase.textContent = phrases[Math.floor(Math.random() * phrases.length)];
 }, 2400);
 loadingPhrase.textContent = strings().loadingPhrases[0];
+link.onChange = () => { loadingPhrase.textContent = link.down ? strings().errors.retry : strings().loadingPhrases[0]; };
 const ringAnim = window.setInterval(() => {
   // le modèle peut peser plusieurs Mo : l'anneau ralentit sans jamais se fermer
   progress += (0.94 - progress) * 0.035;
@@ -718,7 +724,8 @@ if (params.has("tour") && TOURS[currentSite.id]) {
 const MIN_LOAD_MS = reducedMotion ? 300 : 1600;
 const t0 = performance.now();
 function reveal() {
-  if (performance.now() - t0 < MIN_LOAD_MS) {
+  // sans la feuille de style (coupure, voir index.html), l'écran serait illisible
+  if (performance.now() - t0 < MIN_LOAD_MS || getComputedStyle(loading).position === "static") {
     requestAnimationFrame(reveal);
     return;
   }

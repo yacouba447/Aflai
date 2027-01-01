@@ -164,6 +164,7 @@ npm run dev -- --port 5174
 | `node tools/shot.mjs <url> <sortie.png>` | capture headless (diagnostic de rendu) |
 | `node tools/tour-check.mjs` | test fonctionnel de la visite guidée |
 | `SITE=djenne node tools/tour-check.mjs` | idem pour Djenné |
+| `node tools/net-check.mjs` | ouverture du site quand le réseau coupe (après `npm run build`) |
 | `npm run djenne` | refabrique le modèle de Djenné ([détail](./tools/djenne/README.md)) |
 | `npm run djenne:check` | la visite à pied passe toutes les portes |
 

@@ -28,7 +28,7 @@ export const fr = {
     "Le banco garde la mémoire des mains qui l'ont posé.",
     "Chaque année, la ville entière remonte ses murs de lumière.",
   ],
-  errors: { webgl: "Votre navigateur ne peut pas afficher la 3D. Essayez Chrome ou Safari récents, ou un autre appareil.", model: "Le monument n'a pas pu être chargé. Vérifiez la connexion, puis rechargez la page." },
+  errors: { retry: "Connexion interrompue. Le chargement reprendra là où il s'est arrêté.", webgl: "Votre navigateur ne peut pas afficher la 3D. Essayez Chrome ou Safari récents, ou un autre appareil.", model: "Le monument n'a pas pu être chargé. Vérifiez la connexion, puis rechargez la page." },
 };
 
 export type UIStrings = typeof fr;

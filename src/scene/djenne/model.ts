@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { download } from "../../net";
 
 /**
  * Lit `mosquee.glb` tel que l'écrit tools/djenne/pack.mjs, et rien d'autre.
@@ -15,9 +16,7 @@ interface Gltf {
 }
 
 export async function loadModel(url: string): Promise<{ mesh: THREE.Mesh; material: string }[]> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url} : ${res.status}`);
-  const [buf] = await Promise.all([res.arrayBuffer(), MeshoptDecoder.ready]);
+  const [buf] = await Promise.all([download(url).then((b) => b.arrayBuffer()), MeshoptDecoder.ready]);
   const head = new DataView(buf);
   if (head.byteLength < 28 || head.getUint32(0, true) !== 0x46546c67) throw new Error(`${url} : fichier GLB invalide`);
   const size = head.getUint32(12, true);
